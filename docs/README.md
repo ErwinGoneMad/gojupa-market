@@ -1,11 +1,10 @@
 # Gojupa workspace
 
-This is the single source of truth for shared design notes. [Client repository docs](https://github.com/ErwinGoneMad/gojupa-clients/blob/main/docs/README.md) point here rather than copying the specs.
+One home for shared design notes and specifications. [Client docs](https://github.com/ErwinGoneMad/gojupa-clients/blob/main/docs/README.md) point here instead of duplicating them.
 
-- [Inbox](inbox/README.md): Erwin's raw thoughts, questions, and reading notes.
-- [Design](design/README.md): system diagrams, trade-offs, and accepted decisions.
-- [Protocol](protocol/README.md): shared messages, wire format, and session semantics.
-- [Specs](specs/README.md): module contracts, acceptance scenarios, and benchmark definitions.
+- [Architecture](architecture/README.md): component boundaries, data flow, and diagrams.
+- [Specifications](specifications/README.md): contracts, protocol, and acceptance criteria.
+- [Decisions](decisions/README.md): accepted choices and the alternatives we considered.
 
 
 
