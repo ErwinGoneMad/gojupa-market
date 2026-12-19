@@ -25,6 +25,13 @@ One instrument. Seller A has one known resting limit sell, S1, for 5 units at pr
 
 **Wrong result this catches:** returning the correct rejection while removing or altering S1 still fails.
 
+## In-process boundary agreed in call 3
+
+- **Book:** owns resting orders and matching state. It deals in order IDs, not client identities or sessions. Applying an order completes the book update before returning one typed result that can carry several fills. Each fill carries the affected order IDs, price, and quantity. The book does not call back or publish messages.
+- **Exchange:** owns the books and the order-to-client routing information. It can resolve the incoming order and the seeded resting order to their respective participants. It turns the completed result into private notifications and public market events.
+- **Depth:** after the match, the exchange reads the new aggregate depth at affected prices from the same authoritative book before the next order can change that state. It does not derive aggregate depth from one order's remaining quantity or keep a second book. For example, 3 remaining on one order plus another order of 4 at that price gives public depth of 7. That is an illustration, not an extra frozen scenario.
+- **Test boundary:** the first behavioral tests can submit directly to the in-process exchange. The actual client, network, and wire encoding are separate work. Concrete C++ signatures, types and test harness still need to be designed before an agent writes tests.
+
 ## Test and implementation boundary
 
 Before implementing matching, turn both cases into reviewable tests. Confirm each fails on its intended behavior, not on unrelated setup, and rerun the same tests unchanged after implementing. Any proposed change to an approved assertion goes back to Erwin separately.
