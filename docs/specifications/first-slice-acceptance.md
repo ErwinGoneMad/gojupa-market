@@ -32,6 +32,58 @@ One instrument. Seller A has one known resting limit sell, S1, for 5 units at pr
 - **Depth:** after the match, the exchange reads the new aggregate depth at affected prices from the same authoritative book before the next order can change that state. It does not derive aggregate depth from one order's remaining quantity or keep a second book. For example, 3 remaining on one order plus another order of 4 at that price gives public depth of 7. That is an illustration, not an extra frozen scenario.
 - **Test boundary:** the first behavioral tests can submit directly to the in-process exchange. The actual client, network, and wire encoding are separate work. Concrete C++ signatures, types and test harness still need to be designed before an agent writes tests.
 
+## Frozen design diagrams
+
+
+### Component and ownership view
+
+```mermaid
+flowchart LR
+    Driver["Scripted test acts as client"] -->|"submit order"| Exchange["Exchange: owns books and order-to-client routing"]
+    Exchange -->|"apply order by ID"| Book["Book: owns matching state and resting orders"]
+    Book -->|"return completed typed result"| Exchange
+    Book -->|"read authoritative aggregate depth"| Exchange
+    Exchange -->|"route private reports"| Private["Affected client views"]
+    Exchange -->|"publish market facts only"| Public["Public event output under test"]
+```
+
+### Valid order: match, then observe and publish
+
+```mermaid
+sequenceDiagram
+    participant Driver as Scripted test
+    participant Exchange
+    participant Book
+    participant Private as Private reports
+    participant Public as Public events
+    Note over Exchange,Book: Seed S1 as sell 5 at 100 and route S1 to seller A
+    Driver->>Exchange: Buyer B submits buy 2 at 100
+    Exchange->>Book: Apply buy by order ID
+    Note over Book: Match 2 at 100, preserve S1 with 3 remaining
+    Book-->>Exchange: Return typed outcome with affected order IDs and fill
+    Exchange->>Book: Read displayed sell depth at 100
+    Book-->>Exchange: Aggregate depth is 3
+    Exchange-->>Private: Separate fills for buyer B and seller A
+    Exchange-->>Public: Trade 2 at 100 and sell depth 3 at 100
+    Note over Public: No private client or order identifiers
+```
+
+### Invalid order: reject without book mutation
+
+```mermaid
+sequenceDiagram
+    participant Driver as Scripted test
+    participant Exchange
+    participant Book
+    participant Private as Private reports
+    participant Public as Public events
+    Note over Book: Before submission, S1 is sell 5 at 100
+    Driver->>Exchange: Buyer B submits buy 0 at 100
+    Exchange-->>Private: One rejection for B only
+    Note over Book: After submission, book equals its prior state
+    Note over Private,Public: No fill, other private report, trade, or public update
+```
+
 ## Test and implementation boundary
 
 Before implementing matching, turn both cases into reviewable tests. Confirm each fails on its intended behavior, not on unrelated setup, and rerun the same tests unchanged after implementing. Any proposed change to an approved assertion goes back to Erwin separately.
