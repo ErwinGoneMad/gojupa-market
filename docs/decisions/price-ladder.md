@@ -1,0 +1,66 @@
+# Slice 1 — price ladders and FIFO depth
+
+Accepted 2026-12-20 · [Decision register](market-scope.md) · [Domain types](../specifications/first-slice-domain.md)
+
+## D030–D031 · One ladder type, two instances
+
+The book selects the highest bid and lowest ask. Both ladders store prices in ascending order. The book selects the side and price key when placing a resting order.
+
+```mermaid
+flowchart TD
+    Book["OrderBook"] --> B["Bids · maximum key wins"]
+    Book --> A["Asks · minimum key wins"]
+    B --> BK["Key 99.75"]
+    A --> AK["Key 100.00"]
+    A --> AK2["Key 100.25"]
+    BK --> BL["PriceLevel · depth 6"]
+    AK --> AL["PriceLevel · depth 9"]
+    AK2 --> AL2["PriceLevel · depth 8"]
+    AL --> Q["FIFO · front to back"]
+    Q --> S1["S1 · sell 5 at 100.00"]
+    S1 --> S2["S2 · sell 4 at 100.00"]
+```
+
+The diagram expands only the best ask. The FIFO arrows show time priority. They imply no particular memory layout.
+
+Use a `PriceLadder` alias selecting a concrete wrapper around `std::map<Price, PriceLevel>`. Check the wrapper against a C++ concept. The wrapper owns storage and the concept checks the interface. Ordering, lifetime and complexity guarantees still need behavioral verification.
+
+| Operation | Initial map cost for P active levels on one side |
+| --- | --- |
+| Read lowest or highest occupied key | O(1) |
+| Find or insert a level by price | O(log P) |
+| Remove a level by price | O(log P) |
+| Read depth once the level is located | O(1) |
+
+A plain alias to the map would expose its iterator and invalidation rules to matching. Keep those details inside the wrapper. Callers cannot assume references survive structural changes. Compare flat and dense alternatives later using the same workload and behavior checks.
+
+## D032–D033 · What a level owns
+
+A `PriceLevel` owns the FIFO of resting orders and one running `AggregateQuantity`. It stores no price field. The key identifies the price and each `Order` retains its limit price. The book must place every order under its own price and on its own side. A level can maintain FIFO and depth without reading the price.
+
+**Invariant** — after each completed update, the level total equals the sum of all outstanding quantities in its FIFO. Each resting quantity is positive. Only occupied levels participate in best-price selection.
+
+```mermaid
+flowchart TD
+    Before["Ask 100.00 · depth 9"] --> Old["Front S1 × 5, then S2 × 4"]
+    Old --> Fill["Buy 2 at 100.00 fills against S1"]
+    Fill --> Front["S1 stays first with 3 remaining"]
+    Fill --> Total["Decrease depth by 2"]
+    Front --> After["Ask 100.00 · S1 × 3, S2 × 4 · depth 7"]
+    Total --> After
+```
+
+This example adds a second order to expose a common error. Publishing S1's remaining **3** would understate the actual depth of **7**. The [frozen fixture](../specifications/first-slice-acceptance.md) contains only S1, so its correct depth is **3**. The example adds no acceptance requirement.
+
+| Event | FIFO effect | Aggregate effect |
+| --- | --- | --- |
+| Rest a quantity | Append at the back | Add the resting quantity |
+| Partial fill | Reduce the front in place, preserving identity and priority | Subtract the fill once |
+| Full fill | Remove the exhausted front | Subtract the fill once, with no second deduction on removal |
+| Zero-quantity rejection | Exchange rejects before book access | Unchanged |
+
+Incremental accounting avoids scanning the queue on every depth read. It introduces a consistency obligation on every mutation. Guard against overflow and underflow. The exchange reads post-match depth from the book before another submission can change it.
+
+## Open for review
+
+`std::deque<Order>` is the proposed FIFO baseline. Endpoint operations suit the current slice. Revisit removal costs and location stability when arbitrary cancellation enters scope. The container, exact concept requirements, mutation API and submission signature remain open.

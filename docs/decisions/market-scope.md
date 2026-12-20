@@ -52,3 +52,13 @@ A constant rate makes scenarios repeatable but removes uncertainty about future 
 | D028 | Validate quantity at the exchange. Distinguish zero-capable input, positive book quantity and wider aggregate depth. | Reject zero privately before mutation while allowing a fully filled order to disappear. |
 | D029 | Use one order type for accepted incoming and resting orders. | Both carry the same identity and current outstanding quantity. Revisit separate types if resting state acquires distinct invariants. |
 
+
+## Slice 1 book structure — 2026-12-20
+
+
+| ID | Choice | Reason |
+| --- | --- | --- |
+| D030 | Two side-agnostic ascending ladders per book | The book selects the maximum bid and minimum ask. |
+| D031 | Wrap `std::map<Price, PriceLevel>` by composition and check the wrapper with a concept | Keep the initial storage replaceable without exposing map iterators or relying on reference stability across structural mutations. |
+| D032 | Maintain aggregate quantity incrementally in each FIFO level | A known level can report depth in constant time. |
+| D033 | Keep price on the ladder key and the order. Omit a separate price field on the level. | The level only needs FIFO priority and quantity accounting. |
