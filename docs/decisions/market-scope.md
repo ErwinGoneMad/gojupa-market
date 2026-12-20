@@ -127,4 +127,16 @@ Neither experiment is part of Slice 1.
 | D057 | Compute incoming remainders with checked subtraction in execution order. Verify the final value against the book. | Preserve intermediate private quantities without expanding the book's execution records. |
 | D058 | Publish a trade with aggressor side for every execution, and absolute final depth per affected level. | Distinguish the initiating side and make removals explicit with zero depth. Keep all private IDs out. |
 | D059 | Use separate private and public `std::variant` families. | Preserve the distinction between recipient-specific and public payloads while grouping related events. |
-| D060 | Inject a sink through a constrained template. | Let different delivery implementations satisfy a shared contract. Template placement and composition for additional consumers remain open. |
+| D060 | Inject a sink through a constrained template. | Let different delivery implementations satisfy a shared contract. D061 fixes the template placement. Composition for additional consumers remains open. |
+
+## Slice 1 event delivery — 2026-12-21
+
+[Publisher and recorder contract](../specifications/event-delivery.md) · [Deferred recovery and consumers](deferred.md)
+
+| ID | Choice | Reason and trade-off |
+| --- | --- | --- |
+| D061 | Keep Exchange concrete. Select `BasicEventPublisher<RecordingEventSink>` through the `EventPublisher` alias. | Isolate the constrained template at the publication boundary. Recompile to change the alias. |
+| D062 | Inject external dependencies by reference. Borrow events synchronously through `const&`. | The fixture controls lifetimes. Anything retained needs its own copy. |
+| D063 | Record in two flat vectors. Filter private records lazily, expose a read-only public span and clear both while retaining capacity. | Preserve per-stream ordering with a linear private scan for small fixtures. |
+| D064 | Fail-stop on publication failure. | Earlier deliveries may already be visible. No rollback or subsequent submission is safe to assume. |
+| D065 | Prohibit reentrant submission with a per-exchange RAII guard. | A nested call could overwrite the reusable result even on one thread. |

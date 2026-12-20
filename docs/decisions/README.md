@@ -1,12 +1,14 @@
 # Decisions
 
-[Market scope and decision register](market-scope.md) · D001–D060, including open items.
+[Market scope and decision register](market-scope.md) · D001–D065, including open items.
 
 [Price ladder and FIFO diagrams](price-ladder.md) · D030–D033.
 
 [OrderBook contract and diagrams](../specifications/order-book.md) · D037–D045.
 
 [Exchange submission, routing and events](../specifications/exchange.md) · D046–D060.
+
+[Event delivery and recording](../specifications/event-delivery.md) · D061–D065.
 
 [Deferred work](deferred.md) · validation rules, market features and experiments to revisit after Slice 1.
 

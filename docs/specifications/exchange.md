@@ -1,6 +1,6 @@
 # Slice 1 · Exchange submission and routing
 
-Accepted 2026-12-21 · [D046–D060](../decisions/market-scope.md) · [Domain types](first-slice-domain.md) · [OrderBook](order-book.md) · [Frozen acceptance scenarios](first-slice-acceptance.md)
+Accepted 2026-12-21 · [D046–D065](../decisions/market-scope.md) · [Domain types](first-slice-domain.md) · [OrderBook](order-book.md) · [Frozen acceptance scenarios](first-slice-acceptance.md)
 
 The scripted caller supplies a participant and a request. The exchange validates the request, assigns an ID, selects the book, tracks resting ownership and separates private reports from anonymous public events. The book owns matching and resting state. The fixture still uses one instrument.
 
@@ -27,6 +27,8 @@ using OrderRoutingTable = std::unordered_map<OrderId, ParticipantId>;
 
 class Exchange {
 public:
+    explicit Exchange(EventPublisher& publisher);
+
     [[nodiscard]] SubmissionResult newOrder(
         ParticipantId participant_id,
         const NewOrderRequest& request
@@ -41,6 +43,7 @@ private:
     [[nodiscard]] std::expected<ValidatedOrderRequest, RejectReason>
     validateOrder(const NewOrderRequest& request);
 
+    EventPublisher& publisher_;
     BookRegistry books_;
     OrderIdGenerator order_id_generator_;
     MatchIdGenerator match_id_generator_;
@@ -49,7 +52,7 @@ private:
 };
 ```
 
-This excerpt covers submission and its state. Startup registration, observation and the exact sink wiring remain open. The excerpt omits the sink parameter pending that decision. The tagged keys require hash support consistent with equality. The caller supplies participant identity separately from the trade instructions. Authentication is outside the scripted fixture.
+This excerpt covers submission and its state. Startup registration and book snapshot access remain open. See [event delivery](event-delivery.md) for the publisher alias, recorder and submission guard. The tagged keys require hash support consistent with equality. The caller supplies participant identity separately from the trade instructions. Authentication is outside the scripted fixture.
 
 The return value is the synchronous receipt. Success carries the exchange ID even for an immediately filled order. Failure carries the same reason as the single private rejection. The receipt generates no extra ACK. Private fills and public market events use separate outputs.
 
@@ -157,7 +160,7 @@ Generate one anonymous trade per execution at the resting price. The aggressor i
 
 Use two distinct event families and an injected sink checked by a C++ concept. Private delivery carries a recipient alongside the private payload. Public delivery accepts only public payloads. Keep delivery outside the book. The two families do not imply a cross-stream ordering guarantee.
 
-**Still open for review.** Decide where to put the constrained template parameter, how consumers share the output boundary, how payloads are passed and retained, and what happens on delivery failure. Slice 1 needs only a recording sink. A future design may route to several destinations with distinct permissions. Adding those destinations is outside this slice.
+The [publisher and recorder contract](event-delivery.md) defines synchronous borrowing, independent recording, reset, delivery failures and reentrancy. Slice 1 uses one recorder.
 
 ## Walkthrough against the frozen fixture
 
