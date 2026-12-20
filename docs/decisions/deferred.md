@@ -1,0 +1,45 @@
+# Deferred work from Slice 1
+
+
+These items are outside the current implementation scope. Each entry describes when to revisit the question. A candidate experiment requires a separate decision before adoption. Keep this list current when deferring work. Move resolved choices to the decision register and link the relevant contract.
+
+## Exchange rules
+
+Only zero quantity and an unknown instrument are business rejections in the [submission contract](../specifications/exchange.md). A negative quantity cannot be represented by the unsigned domain type. A future adapter must check signed or textual input before conversion.
+
+| Deferred rule | Revisit when |
+| --- | --- |
+| Tick-size validation, price precision and rounding | Product specifications define the quotation grid and treatment of off-tick prices. |
+| Price limits | A reference price, bands and breach policy exist. |
+| Participant permissions | Trading, quoting, administration and session identities have defined rights. |
+| Self-trade prevention | Ownership groups and the action to take on a self-cross are defined. |
+| Risk checks | The exchange's responsibilities for exposure, positions, margin, clearing and limits are agreed. |
+| Market trading state | Sessions, halts, expiry, resets and the virtual clock affect order eligibility. |
+
+If validation grows beyond the private exchange method, assess a dedicated validator. Define deterministic precedence and observable rejection effects for each new rule.
+
+## Matching, identity and transport
+
+| Area | Deferred decision or experiment |
+| --- | --- |
+| Order lifecycle | Cancellation, amendment priority, additional order types and time in force. Revisit FIFO storage and order indexing when arbitrary removal is required. |
+| Book observation | Add best bid, best ask, order counts or direct ID lookup only for a concrete consumer. The current snapshot is sufficient for the two acceptance cases. |
+| Identifiers | Decide persistence across restarts, ordering or extra hash operations when required. Define participant-scoped client references, uniqueness windows and mapping before supporting retries. |
+| Client and wire | Actual clients, builders, parsers, message buffers and networking. Specify the [FIX 5.0 profile](../specifications/protocol.md), library, sessions, ACKs and public transport including possible multicast. |
+| Recovery and publication | Define lost-reply handling, deduplication, status lookup, replay, reconnect, retry safety and cross-stream ordering before making delivery guarantees. Distinguish external snapshots and incremental feeds from book diagnostics. |
+| Concurrency | Establish arrival sequencing, single-writer boundaries and publication lifetimes before adding threads, queues or atomics. Revisit ID synchronization only if writer ownership changes. |
+| Broader market | Resume [product work](../specifications/gor3m.md) for fixing aggregation, quotation, tick economics, listing, expiry, settlement and scenario restoration. Resolve multi-book coordination, calendar spreads, implied liquidity, direct versus implied priority and any pro-rata or venue-specific rules separately. |
+
+## Storage and performance experiments
+
+Establish correctness first. Compare candidates with the same workload and report allocations, memory use and latency separately. No speed advantage is assumed.
+
+| Baseline | Follow-up |
+| --- | --- |
+| Active routes in `std::unordered_map` | First compare `boost::unordered_flat_map`. Later investigate compact vector or paged sparse designs. Direct indexing grows with historical IDs and erasure can shift identities. |
+| Hash registry owning books by value | Evaluate dense instrument indexing if registry lookups become significant and a stable mapping exists. |
+| [Map ladder and deque FIFO](price-ladder.md) | Compare flat, dense tick-indexed or double-ended priority structures against the same ordering, depth and lifetime requirements. Revisit compile-time side dispatch if code size or complexity warrants it. |
+| [C1 reusable owning result](../specifications/order-book.md) | Compare C2 borrowed execution views, a fresh owning vector, small-buffer storage and move-based reuse. Consider fixed capacity, PMR, arenas, pools or direct writes into reserved ring slots only with explicit exhaustion and lifetime rules. |
+| Fail-stop on resource or invariant failures | Investigate policy C for recoverable exhaustion. Preflight execution storage, ladder nodes and FIFO insertion before a non-throwing commit. Reserving vector capacity alone is insufficient. |
+| Controlled in-process fixture | Design benchmark workloads separately from correctness tests. Historical data, live feeds, load time and round-trip measurements belong to separate studies. |
+

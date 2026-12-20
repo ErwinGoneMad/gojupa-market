@@ -93,3 +93,17 @@ A constant rate makes scenarios repeatable but removes uncertainty about future 
 - **Failure policy C** would preflight resources and commit without throwing. Revisit if the simulation needs to recover from exhaustion. Cover execution storage, ladder nodes and FIFO insertion before promising recovery. Rollback would instead need to undo mutations safely.
 
 Neither experiment is part of Slice 1.
+
+## Slice 1 Exchange — 2026-12-21
+
+
+| ID | Choice | Reason and trade-off |
+| --- | --- | --- |
+| D046 | Exchange orchestrates validation, IDs, book selection, participant routing and publication. | Matching stays independent of participant identity and event delivery. |
+| D047 | Pass `ParticipantId` separately from `const NewOrderRequest&`. | Group the trade instructions and allow zero before validation. Keep one accepted `Order` type. |
+| D048 | Return `std::expected<OrderId, RejectReason>` from `newOrder`. | Give the caller a receipt without exposing other participants' reports or generating a second rejection. |
+| D049 | Dedicated non-copyable, non-atomic generator. Start at zero and increment exchange-wide on acceptance only. | One writer gives a deterministic sequence. Retire completed IDs and stop before wraparound. |
+| D050 | Use `std::unordered_map<OrderId, ParticipantId>` for active routes. | Memory need follows resting activity instead of the highest historical ID. Benchmark flat hashing later. |
+| D051 | Register only positive incoming remainders. Retain partial resting routes and erase fully filled routes after preparing their reports. | The incoming participant is already known. At boundaries routes correspond exactly to resting orders. |
+| D052 | Own books by value in `std::unordered_map<InstrumentId, OrderBook>`. Support hashing for instrument and order IDs. | Resolve the instrument explicitly with one lookup. The fixture still has one instrument. |
+| D053 | Private `validateOrder` returns a positive quantity and borrowed book or a rejection. Check zero before unknown instrument. | Deterministic precedence, one lookup for positive quantities and no ID allocation on failure. |

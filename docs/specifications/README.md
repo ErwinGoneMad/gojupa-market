@@ -5,7 +5,9 @@ Each substantial module gets a contract, invariants, examples, and acceptance cr
 The shared [protocol](protocol.md) lives here so the two repositories do not invent separate wire contracts.
 
 - [First-slice acceptance specification](first-slice-acceptance.md): agreed trade and rejection scenarios.
-- [Slice 1 domain types](first-slice-domain.md) · order lifecycle and proposed submission API.
+- [Slice 1 domain types](first-slice-domain.md) · identifiers, quantities and order lifecycle.
+- [Exchange](exchange.md) · submission, validation, identity and active routing.
 - [PriceLevel](price-level.md) · FIFO contract and public update policy.
 - [OrderBook](order-book.md) · matching, result ownership, observations, invariants and failure policy.
+- [Slice 1 checks](slice-one-tooling.md) · CMake presets, acceptance labels and diagnostics.
 - [GOR3M](gor3m.md) · benchmark, reference quarters and virtual time.

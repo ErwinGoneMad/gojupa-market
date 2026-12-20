@@ -45,7 +45,7 @@ The frozen contract's completed result is available through the output parameter
 
 ## One call, one result
 
-The exchange owns a `std::optional<MatchResult>`. It rejects zero quantity before assigning an ID or invoking the book. A rejection cannot replay an earlier result.
+The exchange owns a `std::optional<MatchResult>`. It [checks quantity and resolves the instrument](exchange.md) before assigning an ID or invoking the book. A rejection cannot replay an earlier result.
 
 1. On the first valid order, construct the result with the real ID, a zero remainder placeholder and an empty execution list. No ID is reserved. Keep the optional engaged.
 2. On every call the book clears the execution list, retaining its capacity, overwrites the incoming ID and initializes a separate `Quantity` remainder from the input. The original order stays unchanged.
@@ -146,7 +146,7 @@ Check these properties at successful command boundaries. Execution rules apply t
 
 | Condition | Slice 1 behaviour |
 | --- | --- |
-| Submitted quantity is zero | Exchange rejects privately once. No book call, public event or fill. |
+| Submitted quantity is zero or the instrument is unknown | Exchange rejects privately once. No book call, public event or fill. |
 | Unexpected resource exhaustion, unsafe arithmetic or internal invariant violation during application | Stop the simulation. Never publish a partial result or process another order on this state. Reconstruct before restarting. |
 
 C1 permits vector growth. Ladder and FIFO insertion can allocate too. Fail-stop gives no rollback or strong exception guarantee. The exact termination mechanism is an implementation detail. Never convert a partially applied command into a recoverable business rejection.

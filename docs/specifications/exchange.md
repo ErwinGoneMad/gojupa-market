@@ -1,0 +1,105 @@
+# Slice 1 · Exchange submission and routing
+
+Accepted 2026-12-21 · [D046–D053](../decisions/market-scope.md) · [Domain types](first-slice-domain.md) · [OrderBook](order-book.md) · [Frozen acceptance scenarios](first-slice-acceptance.md)
+
+The scripted caller supplies a participant and a request. The exchange validates the request, assigns an ID, selects the book, tracks resting ownership and separates private reports from anonymous public events. The book owns matching and resting state. The fixture still uses one instrument.
+
+## Submission contract
+
+```cpp
+struct NewOrderRequest {
+    InstrumentId instrument_id;
+    Side side;
+    Price price;
+    Quantity quantity;
+};
+
+enum class RejectReason : std::uint8_t {
+    zero_quantity,
+    unknown_instrument
+};
+
+using SubmissionResult = std::expected<OrderId, RejectReason>;
+using BookRegistry = std::unordered_map<InstrumentId, OrderBook>;
+using OrderRoutingTable = std::unordered_map<OrderId, ParticipantId>;
+
+class Exchange {
+public:
+    [[nodiscard]] SubmissionResult newOrder(
+        ParticipantId participant_id,
+        const NewOrderRequest& request
+    );
+
+private:
+    struct ValidatedOrderRequest {
+        PositiveQuantity quantity;
+        std::reference_wrapper<OrderBook> book;
+    };
+
+    [[nodiscard]] std::expected<ValidatedOrderRequest, RejectReason>
+    validateOrder(const NewOrderRequest& request);
+
+    BookRegistry books_;
+    OrderIdGenerator order_id_generator_;
+    OrderRoutingTable order_owners_;
+    std::optional<MatchResult> match_result_;
+};
+```
+
+This excerpt covers submission and its state. Startup registration, observation and event interfaces remain open. The tagged keys require hash support consistent with equality. The caller supplies participant identity separately from the trade instructions. Authentication is outside the scripted fixture.
+
+The return value is the synchronous receipt. Success carries the exchange ID even for an immediately filled order. Failure carries the same reason as the single private rejection. The receipt generates no extra ACK. Private fills and public market events use separate outputs.
+
+## Validation precedence
+
+| First applicable condition | Outcome |
+| --- | --- |
+| Quantity is zero, including on an unknown instrument | Return `zero_quantity` without looking up a book. |
+| Quantity is positive and the instrument is absent | Return `unknown_instrument` without creating a book. |
+| Quantity is positive and the instrument exists | Produce a checked `PositiveQuantity` and borrow the resolved book for this call. |
+
+Use one `books_.find(request.instrument_id)` lookup for a positive submission. Use its result directly. Indexing with `operator[]` could create an unintended book. Never retain the reference beyond the synchronous call.
+
+Both rejection paths issue exactly one private rejection to the submitter. They consume no ID, invoke no book, change no routes, emit no fills or public events and never replay the previous result. The additional reason is part of the API. The frozen acceptance suite still has two scenarios.
+
+```mermaid
+flowchart TD
+    A["Participant and request"] --> B{"Quantity positive?"}
+    B -->|No| C["zero_quantity"]
+    B -->|Yes| D{"Book found?"}
+    D -->|No| E["unknown_instrument"]
+    C --> F["Return error and reject privately once"]
+    E --> F
+    D -->|Yes| G["Assign ID and build Order"]
+    G --> H["Apply order to resolved book"]
+    H --> I["Resolve fills and update routes"]
+    I --> J["Finish outputs and return ID"]
+```
+
+## Identity and ownership
+
+One dedicated, non-copyable `OrderIdGenerator` belongs to the exchange. Its `next()` operation produces a strongly typed `OrderId` from a plain `std::uint64_t` sequence beginning at zero. Advance by one per accepted order across all books. Never recycle retired IDs. Stop the simulation before wraparound. The single processing thread owns the sequence. No atomic increment or restart persistence is needed for this slice.
+
+The registry owns each book by value. For each accepted submission, construct the validated `Order` and use the [C1 result lifecycle](order-book.md). Finish processing this command before accepting another. Treat missing resting ownership as an internal invariant failure under the agreed fail-stop policy.
+
+**Routing invariant.** At every successful command boundary the route keys equal the set of resting order IDs across all books. Each key resolves to its submitting participant. The temporary changes during matching are private to the exchange.
+
+| Order during this command | Source of participant identity | Route action |
+| --- | --- | --- |
+| Incoming, completely filled | Submission argument | Never insert. |
+| Incoming, partly or entirely resting | Submission argument | Insert once for its positive remainder. |
+| Resting, partially filled | Existing route | Retain the route and original ID. |
+| Resting, fully filled | Existing route | Resolve the participant and construct its private report before erasing the route. |
+| Resting, untouched | Existing route | Leave unchanged. |
+
+For every execution, resolve the incoming ID from the completed result and the resting ID from the level match. Use the submitted participant directly for the incoming side. Consume the execution list and read [final depth](order-book.md) before result reuse or another command. The exchange must keep route changes consistent with matching before the next submission. This defines no ordering guarantee between output streams.
+
+## Walkthrough against the frozen fixture
+
+Start each case with S1 selling 5 at 100 and a route from S1 to seller A. Begin capturing outputs after seeding.
+
+| Submission by B | Receipt and reports | Book and routing after the command |
+| --- | --- | --- |
+| Buy 2 at 100 | B gets the incoming ID. A and B each receive their own fill for 2 at 100. Public outputs show one anonymous trade and sell depth 3. | S1 remains with 3. Only S1 → A remains in the routing table. |
+| Buy 0 at 100 | Error `zero_quantity`. Only B receives a private rejection. No public output. | S1 remains with 5. The route and next ID are unchanged. |
+

@@ -63,4 +63,4 @@ Incremental accounting avoids scanning the queue on every depth read. It introdu
 
 ## Open for review
 
-The ladder concept requirements and exchange submission signature remain open. The [price-level contract](../specifications/price-level.md) records the approved `std::deque<Order>` baseline and mutation rules. The [OrderBook contract](../specifications/order-book.md) covers matching across levels and snapshot ordering.
+The ladder concept requirements remain open. The [Exchange contract](../specifications/exchange.md) fixes the submission signature. The [price-level contract](../specifications/price-level.md) records the approved `std::deque<Order>` baseline and mutation rules. The [OrderBook contract](../specifications/order-book.md) covers matching across levels and snapshot ordering.
