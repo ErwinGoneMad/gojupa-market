@@ -30,7 +30,7 @@ public:
 - `addRestingOrder` appends one order and increases depth by its outstanding quantity.
 - `matchFrontOrder` requires a nonempty level. Execute the smaller of the request and front quantity. Reduce depth once. Preserve identity and priority on partial fill, and remove an exhausted front. The result reports the resting order's remainder.
 - `frontOrder` requires a nonempty level and returns a snapshot by value. Callers cannot mutate the FIFO through an observation.
-- The book controls the loop and preserves execution order in one completed result. The level never publishes. Exact result storage and arithmetic failure handling remain open.
+- The book controls the loop and preserves execution order in one completed result. The level never publishes. The [OrderBook contract](order-book.md) defines result reuse and the failure policy.
 
 ## Policy B — individual executions and final depth
 

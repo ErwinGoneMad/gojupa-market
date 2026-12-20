@@ -51,7 +51,7 @@ flowchart TD
     E --> F{"Remainder for each affected order"}
     F -->|Positive| G["Rest with original ID"]
     F -->|Zero| H["No resting entry"]
-    G --> I["Return completed match result"]
+    G --> I["Complete caller-owned match result"]
     H --> I
 ```
 
@@ -73,4 +73,3 @@ A future adapter could extract the same fields from a borrowed message view. Kee
 
 ## Before implementation
 
-Resolve the input shape first. Then agree book storage and invalidation guarantees, exchange and book signatures, result ownership, and how tests inspect resting identities, private reports and public events. T3 owns implementation after the contract and tests are approved.

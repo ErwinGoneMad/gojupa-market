@@ -71,3 +71,25 @@ A constant rate makes scenarios repeatable but removes uncertainty about future 
 | D034 | Use a private `std::deque<Order>` per price level. | FIFO insertion and removal at the ends suit the current scope. |
 | D035 | Match one front order per call on a nonempty level. Keep all queue and depth mutations inside the level. | Preserve FIFO and aggregate consistency while the book orchestrates matching. |
 | D036 | Policy B preserves individual fills and public trades, with one final depth update per affected level per command. | Retain execution detail and avoid publishing intermediate depth. |
+
+## Slice 1 OrderBook — 2026-12-20
+
+
+| ID | Choice | Reason and trade-off |
+| --- | --- | --- |
+| D037 | Accept a validated `const Order&` and track a separate `Quantity` remainder. | Preserve the submitted values and allow a zero remainder while every stored order stays positive. |
+| D038 | Compose `Execution` from resting price and `MatchExecution`. Share the incoming ID once per result. | Each fill resolves both IDs through its enclosing result. Detached executions require that context. |
+| D039 | Derive affected levels from contiguous runs of execution prices and any incoming remainder. | Avoid a second collection. The exchange depends on ordered fills and reads actual depth on the correct side, including erased levels. |
+| D040 | Cross inclusively at the resting price in price-time order, erase empty levels immediately and rest any remainder at its limit. | The incoming limit bounds execution. Better resting prices benefit the incoming order. |
+| D041 | Dispatch once to a private matching routine templated on incoming side. | Share one algorithm and make side choices local. Revisit runtime selection if complexity or measured code size warrants it. |
+| D042 | C1. The exchange owns a reusable `MatchResult` with a vector. The book resets and fills it through an output parameter. | Retain capacity. The result is complete on normal return and must be consumed before reuse. Large commands can increase retained capacity. |
+| D043 | Lazily engage `std::optional<MatchResult>` at the exchange on the first valid order. | Use a real ID without a sentinel or default construction. Reuse the same object thereafter. |
+| D044 | Expose `depthAt` and an owning, priority-ordered `snapshot()` alongside `newOrder`. | Observe aggregate quantity and resting identity separately. Pay the full copy cost only on request. |
+| D045 | Apply I01–I15 and fail-stop on resource exhaustion or invariant failure. | No rollback machinery in Slice 1. Discard failed state before restarting. Business rejection stays recoverable at the exchange. |
+
+### Deferred experiments
+
+- **Result C2** would return a view over an exchange-owned execution buffer. Compare it with C1 after establishing correctness. A borrowed view expires on reuse and introduces a lifetime obligation.
+- **Failure policy C** would preflight resources and commit without throwing. Revisit if the simulation needs to recover from exhaustion. Cover execution storage, ladder nodes and FIFO insertion before promising recovery. Rollback would instead need to undo mutations safely.
+
+Neither experiment is part of Slice 1.
