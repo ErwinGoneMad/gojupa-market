@@ -28,3 +28,16 @@ Direct spread orders alone would simplify matching. Implied pricing makes liquid
 The [frozen first slice](../specifications/first-slice-acceptance.md) still governs implementation. Its two in-process cases exercise one instrument. Neither the fixture price of 100 nor its quantity units define the futures contract. No multi-book coordination, wire transport or new tests are authorized by this decision.
 
 **D019 remains open.** Pro-rata is a possible later allocation rule. **D020 remains open.** CME Globex and Eurex T7 are useful references. Gojupa has adopted no venue's complete rulebook.
+
+
+## Product decisions accepted 2026-12-20
+
+| ID | Choice |
+| --- | --- |
+| D021 | Name the synthetic benchmark GOR and the three-month future GOR3M. |
+| D022 | Use a constant annual overnight rate, configurable at scenario startup with a 4.00% default. |
+| D023 | Use quarterly IMM dates in March, June, September and December. Name each contract for the start of its reference quarter. |
+| D024 | Advance virtual time explicitly, independently of wall-clock time. |
+
+A constant rate makes scenarios repeatable but removes uncertainty about future fixings. Revisit historical replay or stochastic rates when scenarios need changing expectations. A real-time clock would tie expiration to machine uptime or require catching up after downtime. Revisit automatic advancement for live sessions.
+
