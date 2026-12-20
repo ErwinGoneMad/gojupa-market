@@ -117,3 +117,14 @@ Neither experiment is part of Slice 1.
 | D054 | Separate fill and rejection records. Derive `isFilled()` from the remaining quantity. | Each owner sees its own order state after the fill. Rejections precede identity assignment. |
 | D055 | Exchange assigns one private `MatchId` per execution and shares it between the two fills. | Correlate both sides without exposing the other order ID or changing the book. |
 | D056 | Generalize D049 with a constrained `SequentialIdGenerator<Id>` and independent order and match instances. | Reuse sequence and exhaustion rules while keeping both identity types and their counters separate. |
+
+## Slice 1 events — 2026-12-21
+
+[Exchange contract](../specifications/exchange.md) · [Post-slice dispatch review](deferred.md)
+
+| ID | Choice | Reason and trade-off |
+| --- | --- | --- |
+| D057 | Compute incoming remainders with checked subtraction in execution order. Verify the final value against the book. | Preserve intermediate private quantities without expanding the book's execution records. |
+| D058 | Publish a trade with aggressor side for every execution, and absolute final depth per affected level. | Distinguish the initiating side and make removals explicit with zero depth. Keep all private IDs out. |
+| D059 | Use separate private and public `std::variant` families. | Preserve the distinction between recipient-specific and public payloads while grouping related events. |
+| D060 | Inject a sink through a constrained template. | Let different delivery implementations satisfy a shared contract. Template placement and composition for additional consumers remain open. |

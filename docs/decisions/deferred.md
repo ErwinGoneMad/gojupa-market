@@ -3,6 +3,16 @@
 
 These items are outside the current implementation scope. Each entry describes when to revisit the question. A candidate experiment requires a separate decision before adoption. Keep this list current when deferring work. Move resolved choices to the decision register and link the relevant contract.
 
+## First review after Slice 1 · Virtual dispatch
+
+- Audit existing virtual functions and overrides in project code, including indirect calls on the submission, matching and publication paths. If there are none, record that and finish the check.
+- Aim to remove avoidable virtual dispatch from latency-sensitive paths. Consider direct calls, composition and constrained templates. Check object ownership, destruction through base pointers and runtime substitution before changing an interface. Removing the keyword on an override does not remove dynamic dispatch.
+- Apply the same review to new proposals. Keep presenting virtual interfaces when runtime selection is useful, alongside a static alternative and the trade-offs. Compare correctness, code size and measured latency before claiming an improvement.
+
+## Event consumers
+
+Revisit multiple destinations when another consumer is needed. A recorder, counter, journal, queue or network adapter can have different permissions, lifetimes and failure policies. Decide how to isolate slow consumers and prevent private payloads from entering public-only destinations before adding fan-out.
+
 ## Exchange rules
 
 Only zero quantity and an unknown instrument are business rejections in the [submission contract](../specifications/exchange.md). A negative quantity cannot be represented by the unsigned domain type. A future adapter must check signed or textual input before conversion.

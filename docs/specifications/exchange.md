@@ -1,6 +1,6 @@
 # Slice 1 · Exchange submission and routing
 
-Accepted 2026-12-21 · [D046–D056](../decisions/market-scope.md) · [Domain types](first-slice-domain.md) · [OrderBook](order-book.md) · [Frozen acceptance scenarios](first-slice-acceptance.md)
+Accepted 2026-12-21 · [D046–D060](../decisions/market-scope.md) · [Domain types](first-slice-domain.md) · [OrderBook](order-book.md) · [Frozen acceptance scenarios](first-slice-acceptance.md)
 
 The scripted caller supplies a participant and a request. The exchange validates the request, assigns an ID, selects the book, tracks resting ownership and separates private reports from anonymous public events. The book owns matching and resting state. The fixture still uses one instrument.
 
@@ -49,7 +49,7 @@ private:
 };
 ```
 
-This excerpt covers submission and its state. Startup registration, observation, public events and delivery interfaces remain open. The tagged keys require hash support consistent with equality. The caller supplies participant identity separately from the trade instructions. Authentication is outside the scripted fixture.
+This excerpt covers submission and its state. Startup registration, observation and the exact sink wiring remain open. The excerpt omits the sink parameter pending that decision. The tagged keys require hash support consistent with equality. The caller supplies participant identity separately from the trade instructions. Authentication is outside the scripted fixture.
 
 The return value is the synchronous receipt. Success carries the exchange ID even for an immediately filled order. Failure carries the same reason as the single private rejection. The receipt generates no extra ACK. Private fills and public market events use separate outputs.
 
@@ -130,7 +130,34 @@ For each match, construct two private fills. Both carry the same match ID, instr
 | Buyer's report | B1 | M1 | Buy | 2 at 100 | 0 | True |
 | Seller's report | S1 | M1 | Sell | 2 at 100 | 3 | False |
 
-B1, S1 and M1 are illustrative labels. The frozen assertions remain unchanged. The method for deriving intermediate incoming remainders and the delivery interface are still open.
+B1, S1 and M1 are illustrative labels. The frozen assertions remain unchanged. For the incoming side, start with the submitted quantity. In execution order, check each fill against the running remainder, subtract it and use the new remainder for that fill. For a buy of 20 filled in lots of 5, 8 and 7, report 15, 7 and 0 respectively. For the resting side, use the remainder in that execution's `MatchExecution`. Verify the incoming result agrees with `MatchResult::incoming_remaining_quantity` after the last fill, including the no-fill case. Underflow or disagreement is an internal invariant failure.
+
+## Public events and delivery boundary
+
+```cpp
+struct Trade {
+    InstrumentId instrument_id;
+    Price price;
+    PositiveQuantity quantity;
+    Side aggressor_side;
+};
+
+struct DepthUpdate {
+    InstrumentId instrument_id;
+    Price price;
+    AggregateQuantity quantity;
+    Side side;
+};
+
+using PrivateEvent = std::variant<FillReport, RejectionReport>;
+using PublicEvent = std::variant<Trade, DepthUpdate>;
+```
+
+Generate one anonymous trade per execution at the resting price. The aggressor is the incoming side. Publish one final absolute depth per affected instrument, side and price using the [book's affected-level rules](order-book.md). Zero means that level is gone. A resting remainder can change depth without a trade. No public payload carries a participant, order or match ID.
+
+Use two distinct event families and an injected sink checked by a C++ concept. Private delivery carries a recipient alongside the private payload. Public delivery accepts only public payloads. Keep delivery outside the book. The two families do not imply a cross-stream ordering guarantee.
+
+**Still open for review.** Decide where to put the constrained template parameter, how consumers share the output boundary, how payloads are passed and retained, and what happens on delivery failure. Slice 1 needs only a recording sink. A future design may route to several destinations with distinct permissions. Adding those destinations is outside this slice.
 
 ## Walkthrough against the frozen fixture
 
