@@ -1,0 +1,20 @@
+cmake_minimum_required(VERSION 3.25)
+project(gojupa_market LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+option(GOJUPA_ENABLE_SANITIZERS "Enable ASan and UBSan" OFF)
+if(GOJUPA_ENABLE_SANITIZERS)
+    if(NOT CMAKE_CXX_COMPILER_ID MATCHES "^(Clang|AppleClang|GNU)$")
+        message(FATAL_ERROR "The sanitizer preset needs Clang, AppleClang, or GCC")
+    endif()
+    add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=address,undefined)
+endif()
+
+include(CTest)
+if(BUILD_TESTING)
+    add_subdirectory(tests)
+endif()

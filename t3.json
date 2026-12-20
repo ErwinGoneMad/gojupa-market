@@ -1,0 +1,17 @@
+{
+  "$schema": "https://t3.codes/schema/t3.json",
+  "scripts": [
+    {
+      "name": "Slice 1: tooling smoke check",
+      "command": "cmake --workflow --preset smoke"
+    },
+    {
+      "name": "Slice 1: acceptance gate",
+      "command": "cmake --workflow --preset acceptance"
+    },
+    {
+      "name": "Slice 1: sanitizer checks",
+      "command": "cmake --workflow --preset sanitize"
+    }
+  ]
+}
