@@ -24,6 +24,8 @@ If validation grows beyond the private exchange method, assess a dedicated valid
 | --- | --- |
 | Order lifecycle | Cancellation, amendment priority, additional order types and time in force. Revisit FIFO storage and order indexing when arbitrary removal is required. |
 | Book observation | Add best bid, best ask, order counts or direct ID lookup only for a concrete consumer. The current snapshot is sufficient for the two acceptance cases. |
+| Private report extensions | Revisit cumulative executed quantity if reconciliation requires history across commands. Decide whether individual reports need distinct IDs for delivery or replay. A shared `MatchId` alone cannot distinguish the two fills. |
+| Public trade identity | Decide whether an external feed needs its own trade identifier when specifying market data. The current `MatchId` stays private. |
 | Identifiers | Decide persistence across restarts, ordering or extra hash operations when required. Define participant-scoped client references, uniqueness windows and mapping before supporting retries. |
 | Client and wire | Actual clients, builders, parsers, message buffers and networking. Specify the [FIX 5.0 profile](../specifications/protocol.md), library, sessions, ACKs and public transport including possible multicast. |
 | Recovery and publication | Define lost-reply handling, deduplication, status lookup, replay, reconnect, retry safety and cross-stream ordering before making delivery guarantees. Distinguish external snapshots and incremental feeds from book diagnostics. |

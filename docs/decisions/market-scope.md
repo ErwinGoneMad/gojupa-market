@@ -107,3 +107,13 @@ Neither experiment is part of Slice 1.
 | D051 | Register only positive incoming remainders. Retain partial resting routes and erase fully filled routes after preparing their reports. | The incoming participant is already known. At boundaries routes correspond exactly to resting orders. |
 | D052 | Own books by value in `std::unordered_map<InstrumentId, OrderBook>`. Support hashing for instrument and order IDs. | Resolve the instrument explicitly with one lookup. The fixture still has one instrument. |
 | D053 | Private `validateOrder` returns a positive quantity and borrowed book or a rejection. Check zero before unknown instrument. | Deterministic precedence, one lookup for positive quantities and no ID allocation on failure. |
+
+## Slice 1 private reports — 2026-12-21
+
+[Exchange contract](../specifications/exchange.md) · [Deferred report and feed features](deferred.md)
+
+| ID | Choice | Reason and trade-off |
+| --- | --- | --- |
+| D054 | Separate fill and rejection records. Derive `isFilled()` from the remaining quantity. | Each owner sees its own order state after the fill. Rejections precede identity assignment. |
+| D055 | Exchange assigns one private `MatchId` per execution and shares it between the two fills. | Correlate both sides without exposing the other order ID or changing the book. |
+| D056 | Generalize D049 with a constrained `SequentialIdGenerator<Id>` and independent order and match instances. | Reuse sequence and exhaustion rules while keeping both identity types and their counters separate. |

@@ -9,6 +9,7 @@ The [frozen acceptance contract](first-slice-acceptance.md) governs observable b
 | Type | Representation | Responsibility |
 | --- | --- | --- |
 | `OrderId` | `std::uint64_t` | Exchange-assigned identity shared by matching, resting state and private routing |
+| `MatchId` | `std::uint64_t` | One match shared by both [private fill reports](exchange.md), assigned by the exchange |
 | `ParticipantId` | `std::uint32_t` | Exchange routing for private outcomes |
 | `InstrumentId` | `std::uint32_t` | Exchange selection of the book |
 

@@ -1,6 +1,6 @@
 # Slice 1 · Exchange submission and routing
 
-Accepted 2026-12-21 · [D046–D053](../decisions/market-scope.md) · [Domain types](first-slice-domain.md) · [OrderBook](order-book.md) · [Frozen acceptance scenarios](first-slice-acceptance.md)
+Accepted 2026-12-21 · [D046–D056](../decisions/market-scope.md) · [Domain types](first-slice-domain.md) · [OrderBook](order-book.md) · [Frozen acceptance scenarios](first-slice-acceptance.md)
 
 The scripted caller supplies a participant and a request. The exchange validates the request, assigns an ID, selects the book, tracks resting ownership and separates private reports from anonymous public events. The book owns matching and resting state. The fixture still uses one instrument.
 
@@ -19,6 +19,8 @@ enum class RejectReason : std::uint8_t {
     unknown_instrument
 };
 
+using OrderIdGenerator = SequentialIdGenerator<OrderId>;
+using MatchIdGenerator = SequentialIdGenerator<MatchId>;
 using SubmissionResult = std::expected<OrderId, RejectReason>;
 using BookRegistry = std::unordered_map<InstrumentId, OrderBook>;
 using OrderRoutingTable = std::unordered_map<OrderId, ParticipantId>;
@@ -41,12 +43,13 @@ private:
 
     BookRegistry books_;
     OrderIdGenerator order_id_generator_;
+    MatchIdGenerator match_id_generator_;
     OrderRoutingTable order_owners_;
     std::optional<MatchResult> match_result_;
 };
 ```
 
-This excerpt covers submission and its state. Startup registration, observation and event interfaces remain open. The tagged keys require hash support consistent with equality. The caller supplies participant identity separately from the trade instructions. Authentication is outside the scripted fixture.
+This excerpt covers submission and its state. Startup registration, observation, public events and delivery interfaces remain open. The tagged keys require hash support consistent with equality. The caller supplies participant identity separately from the trade instructions. Authentication is outside the scripted fixture.
 
 The return value is the synchronous receipt. Success carries the exchange ID even for an immediately filled order. Failure carries the same reason as the single private rejection. The receipt generates no extra ACK. Private fills and public market events use separate outputs.
 
@@ -78,7 +81,10 @@ flowchart TD
 
 ## Identity and ownership
 
-One dedicated, non-copyable `OrderIdGenerator` belongs to the exchange. Its `next()` operation produces a strongly typed `OrderId` from a plain `std::uint64_t` sequence beginning at zero. Advance by one per accepted order across all books. Never recycle retired IDs. Stop the simulation before wraparound. The single processing thread owns the sequence. No atomic increment or restart persistence is needed for this slice.
+The exchange owns two independent instances of a non-copyable `SequentialIdGenerator<Id>`. Constrain the template to compatible 64-bit identifier types. Each instance has its own plain `std::uint64_t` counter starting at zero. Its `next()` operation produces the corresponding tagged value. The single processing thread owns both sequences across all books. Never recycle IDs. Stop before wraparound.
+
+- Allocate one `OrderId` per accepted order, including orders that immediately fill.
+- Allocate one `MatchId` per execution while traversing the completed result in order. Use it for both private fills. An order that rests without trading consumes no match ID. Rejections consume neither ID.
 
 The registry owns each book by value. For each accepted submission, construct the validated `Order` and use the [C1 result lifecycle](order-book.md). Finish processing this command before accepting another. Treat missing resting ownership as an internal invariant failure under the agreed fail-stop policy.
 
@@ -93,6 +99,38 @@ The registry owns each book by value. For each accepted submission, construct th
 | Resting, untouched | Existing route | Leave unchanged. |
 
 For every execution, resolve the incoming ID from the completed result and the resting ID from the level match. Use the submitted participant directly for the incoming side. Consume the execution list and read [final depth](order-book.md) before result reuse or another command. The exchange must keep route changes consistent with matching before the next submission. This defines no ordering guarantee between output streams.
+
+## Private reports
+
+```cpp
+struct FillReport {
+    OrderId order_id;
+    MatchId match_id;
+    Price execution_price;
+    InstrumentId instrument_id;
+    PositiveQuantity executed_quantity;
+    Quantity remaining_quantity;
+    Side side;
+
+    [[nodiscard]] bool isFilled() const noexcept;
+};
+
+struct RejectionReport {
+    InstrumentId instrument_id;
+    RejectReason reason;
+};
+```
+
+For each match, construct two private fills. Both carry the same match ID, instrument, execution price and executed quantity. Each carries only its own order ID, side and remaining quantity immediately after that execution. Route the report to the owner without revealing the counterparty. Keep the match ID out of the public feed and the book. The exchange assigns it after matching, so the existing `MatchResult` stays unchanged.
+
+`isFilled()` returns true exactly when the reported remainder is zero. Derive it without a stored status field. A rejection contains the requested instrument and the validation reason. It has no assigned order or match ID.
+
+| Frozen buy of 2 against S1 selling 5 | Order ID | Match ID | Side | Fill | Remaining | isFilled() |
+| --- | --- | --- | --- | --- | --- | --- |
+| Buyer's report | B1 | M1 | Buy | 2 at 100 | 0 | True |
+| Seller's report | S1 | M1 | Sell | 2 at 100 | 3 | False |
+
+B1, S1 and M1 are illustrative labels. The frozen assertions remain unchanged. The method for deriving intermediate incoming remainders and the delivery interface are still open.
 
 ## Walkthrough against the frozen fixture
 
