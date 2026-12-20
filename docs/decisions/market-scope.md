@@ -62,3 +62,12 @@ A constant rate makes scenarios repeatable but removes uncertainty about future 
 | D031 | Wrap `std::map<Price, PriceLevel>` by composition and check the wrapper with a concept | Keep the initial storage replaceable without exposing map iterators or relying on reference stability across structural mutations. |
 | D032 | Maintain aggregate quantity incrementally in each FIFO level | A known level can report depth in constant time. |
 | D033 | Keep price on the ladder key and the order. Omit a separate price field on the level. | The level only needs FIFO priority and quantity accounting. |
+
+## Slice 1 matching and publication — 2026-12-20
+
+
+| ID | Choice | Reason |
+| --- | --- | --- |
+| D034 | Use a private `std::deque<Order>` per price level. | FIFO insertion and removal at the ends suit the current scope. |
+| D035 | Match one front order per call on a nonempty level. Keep all queue and depth mutations inside the level. | Preserve FIFO and aggregate consistency while the book orchestrates matching. |
+| D036 | Policy B preserves individual fills and public trades, with one final depth update per affected level per command. | Retain execution detail and avoid publishing intermediate depth. |

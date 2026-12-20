@@ -63,4 +63,4 @@ Incremental accounting avoids scanning the queue on every depth read. It introdu
 
 ## Open for review
 
-`std::deque<Order>` is the proposed FIFO baseline. Endpoint operations suit the current slice. Revisit removal costs and location stability when arbitrary cancellation enters scope. The container, exact concept requirements, mutation API and submission signature remain open.
+The ladder concept requirements and exchange submission signature remain open. The [price-level contract](../specifications/price-level.md) records the approved `std::deque<Order>` baseline and mutation rules.

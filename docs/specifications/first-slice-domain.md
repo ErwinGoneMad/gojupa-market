@@ -64,7 +64,7 @@ Erwin wants one order representation through the in-process path. A valid book o
 **Proposed for review** — pass these values directly to the exchange and construct the one book order after validation.
 
 ```cpp
-submit(ParticipantId, InstrumentId, Side, Price, Quantity)
+newOrder(ParticipantId, InstrumentId, Side, Price, Quantity)
 ```
 
 This sketch leaves the return type open. It preserves one permanent order type, while the caller supplies fields. Two quantity-specialized order records would also distinguish validation stages but introduce a temporary submission type and still need an ID policy. Neither signature nor specialization is approved.

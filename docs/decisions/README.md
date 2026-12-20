@@ -1,6 +1,6 @@
 # Decisions
 
-[Market scope and decision register](market-scope.md) · D001–D033, including open items.
+[Market scope and decision register](market-scope.md) · D001–D036, including open items.
 
 [Price ladder and FIFO diagrams](price-ladder.md) · D030–D033.
 
