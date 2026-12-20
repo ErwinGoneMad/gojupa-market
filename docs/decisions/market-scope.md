@@ -1,0 +1,30 @@
+# Market scope and decision register
+
+
+Gojupa will simulate an anonymous, continuous exchange for short-term interest rate futures. Participants can trade individual maturities and, eventually, the price difference between maturities. The design challenge is to let those markets share liquidity without filling the same order twice.
+
+## Accepted direction
+
+| ID | Choice | Consequence |
+| --- | --- | --- |
+| D001–D002 | Continuous central limit order book | Incoming orders can execute against resting interest during continuous trading. Session schedules remain open. |
+| D003–D006 | Multiple participants and instruments, participant-supplied liquidity, anonymous counterparties | The exchange knows whom to notify. Public data must preserve anonymity. A test fixture may seed liquidity. |
+| D007 | Price priority, then FIFO at equal prices | Define how the exchange orders arrivals and which amendments reset priority before extending matching. Direct versus implied priority remains open. |
+| D008 | [FIX 5.0 application messages](../specifications/protocol.md) | Covers future order entry and private responses. Public data and session details remain open. |
+| D009–D011 | Modern C++, composition and replaceable components | Use type aliases where they centralize a real choice. Specify ownership, ordering, invalidation and complexity before swapping containers. No specific container or dispatch mechanism selected. |
+| D012–D013 | Agree contracts and tests before implementation, benchmark optimizations and record design decisions | Keep correctness and performance evidence separate. Follow the [repository rules](../../AGENTS.md). |
+| D014–D016 | Short-term interest rate futures on a synthetic overnight benchmark | Define the economics of one contract before choosing its data representation. |
+| D017 | Calendar spreads between maturities of the same product | A spread fill commits both legs together. A partially filled spread still needs both legs for every filled unit. |
+| D018 | Implied IN and OUT as long-term capabilities | [Linked books](../architecture/calendar-spreads.md) can draw on the same resting interest. A future design must reconcile competing claims on it. |
+
+## Why this market
+
+Independent equity-like books would give us a simpler first product. Futures let us keep a small outright book while adding a concrete reason to coordinate books later. Listed options would introduce a strike dimension and many more instruments before we need them. A synthetic benchmark lets us define reproducible examples while leaving benchmark generation and settlement rules for a separate decision.
+
+Direct spread orders alone would simplify matching. Implied pricing makes liquidity available across maturities at the cost of tracking which orders support each quote. Revisit the scope if the product needs to replicate a particular venue, or if our proposed rules cannot give a deterministic account of every fill.
+
+## Scope boundary
+
+The [frozen first slice](../specifications/first-slice-acceptance.md) still governs implementation. Its two in-process cases exercise one instrument. Neither the fixture price of 100 nor its quantity units define the futures contract. No multi-book coordination, wire transport or new tests are authorized by this decision.
+
+**D019 remains open.** Pro-rata is a possible later allocation rule. **D020 remains open.** CME Globex and Eurex T7 are useful references. Gojupa has adopted no venue's complete rulebook.
