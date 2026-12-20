@@ -41,3 +41,14 @@ The [frozen first slice](../specifications/first-slice-acceptance.md) still gove
 
 A constant rate makes scenarios repeatable but removes uncertainty about future fixings. Revisit historical replay or stochastic rates when scenarios need changing expectations. A real-time clock would tie expiration to machine uptime or require catching up after downtime. Revisit automatic advancement for live sessions.
 
+
+## Slice 1 decisions — 2026-12-20
+
+| ID | Choice | Reason |
+| --- | --- | --- |
+| D025 | Pause Phase 01 product work. Keep Slice 1 in-process with a scripted caller. | The two frozen scenarios need no buffers, wire protocol, networking, benchmark or clock. |
+| D026 | Use distinct tagged identifiers. Defer client order references. | Exchange order identity survives partial fills without exposing participant identity to the book. |
+| D027 | Use signed fixed-point prices with a shared scale and separate instrument ticks. | Exact comparisons allow book storage to change independently. Revisit six decimal places if product precision requires it. |
+| D028 | Validate quantity at the exchange. Distinguish zero-capable input, positive book quantity and wider aggregate depth. | Reject zero privately before mutation while allowing a fully filled order to disappear. |
+| D029 | Use one order type for accepted incoming and resting orders. | Both carry the same identity and current outstanding quantity. Revisit separate types if resting state acquires distinct invariants. |
+
