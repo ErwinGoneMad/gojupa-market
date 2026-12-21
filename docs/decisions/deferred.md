@@ -3,9 +3,8 @@
 
 These items are outside the current implementation scope. Each entry describes when to revisit the question. A candidate experiment requires a separate decision before adoption. Keep this list current when deferring work. Move resolved choices to the decision register and link the relevant contract.
 
-## First review after Slice 1 · Virtual dispatch
+## Virtual dispatch
 
-- Audit existing virtual functions and overrides in project code, including indirect calls on the submission, matching and publication paths. If there are none, record that and finish the check.
 - Aim to remove avoidable virtual dispatch from latency-sensitive paths. Consider direct calls, composition and constrained templates. Check object ownership, destruction through base pointers and runtime substitution before changing an interface. Removing the keyword on an override does not remove dynamic dispatch.
 - Apply the same review to new proposals. Keep presenting virtual interfaces when runtime selection is useful, alongside a static alternative and the trade-offs. Compare correctness, code size and measured latency before claiming an improvement.
 
@@ -47,6 +46,7 @@ If validation grows beyond the private exchange method, assess a dedicated valid
 | Broader market | Resume [product work](../specifications/gor3m.md) for fixing aggregation, quotation, tick economics, listing, expiry, settlement and scenario restoration. Resolve multi-book coordination, calendar spreads, implied liquidity, direct versus implied priority and any pro-rata or venue-specific rules separately. |
 
 ## Test backlog
+
 
 D108 · The [initial acceptance fixture](../specifications/slice-one-fixture.md) contains A and B only. Authorize the following separately. Select component tests where the guarantee is internal.
 
