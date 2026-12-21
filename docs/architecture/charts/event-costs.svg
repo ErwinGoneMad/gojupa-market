@@ -1,0 +1,91 @@
+<svg xml:space="preserve" xmlns="http://www.w3.org/2000/svg" width="800" height="1090" viewBox="0 0 800 1090" role="img" aria-labelledby="title description">
+<title id="title">What one order costs</title><desc id="description">Three fills at two prices with a resting remainder, followed by a fixed-fill comparison of depth fan-out.</desc>
+<rect x="0" y="0" width="800" height="1090" fill="#FCFDFE"/>
+<rect x="36" y="38" width="5" height="8" fill="#006E66"/>
+<rect x="43" y="32" width="5" height="14" fill="#006E66"/>
+<rect x="50" y="26" width="5" height="20" fill="#006E66"/>
+<text x="68" y="45" font-family="DejaVu Sans Mono,monospace" font-size="14" font-weight="700" fill="#006E66">GOJUPA    /    SLICE 1</text>
+<text x="546" y="45" font-family="DejaVu Sans Mono,monospace" font-size="14" font-weight="700" fill="#495F74">C++23     MAP + DEQUE</text>
+<rect x="36" y="61" width="728" height="1.2" fill="#14253A"/>
+<text x="35" y="110" font-family="Inter,Arial,sans-serif" font-size="36" font-weight="700" fill="#14253A">What one order costs</text>
+<text x="37" y="140" font-family="Inter,Arial,sans-serif" font-size="16" font-weight="400" fill="#495F74">Count fills and changed depth keys separately. These examples show exact event counts.</text>
+<text x="36" y="181" font-family="DejaVu Sans Mono,monospace" font-size="15" font-weight="700" fill="#006E66">01</text>
+<text x="73" y="181" font-family="Inter,Arial,sans-serif" font-size="19" font-weight="700" fill="#14253A">A buy of 12 at 100 meets three resting sells</text>
+<text x="36" y="210" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="400" fill="#495F74">The bid side starts empty. Letters identify resting orders in FIFO order.</text>
+<rect x="36" y="227" width="728" height="28" fill="#14253A"/>
+<text x="47" y="246" font-family="DejaVu Sans Mono,monospace" font-size="12" font-weight="700" fill="#FFFFFF">STARTING ASKS</text>
+<text x="249" y="246" font-family="DejaVu Sans Mono,monospace" font-size="12" font-weight="700" fill="#FFFFFF">EXECUTIONS IN ORDER</text>
+<text x="505" y="246" font-family="DejaVu Sans Mono,monospace" font-size="12" font-weight="700" fill="#FFFFFF">FINAL ABSOLUTE DEPTH</text>
+<rect x="36" y="255" width="728" height="35" fill="#F1F5F8"/>
+<text x="47" y="277.5" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="700" fill="#23374C">99     A × 3, B × 4</text>
+<text x="249" y="277.5" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="400" fill="#23374C">3 at 99, then 4 at 99</text>
+<text x="505" y="277.5" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="700" fill="#006E66">Ask 99 falls to 0</text>
+<text x="47" y="312.5" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="700" fill="#23374C">100   C × 2</text>
+<text x="249" y="312.5" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="400" fill="#23374C">2 at 100</text>
+<text x="505" y="312.5" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="700" fill="#006E66">Ask 100 falls to 0</text>
+<rect x="36" y="325" width="728" height="35" fill="#F1F5F8"/>
+<text x="47" y="347.5" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="700" fill="#23374C">No other asks</text>
+<text x="249" y="347.5" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="400" fill="#23374C">3 units rest as a bid</text>
+<text x="505" y="347.5" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="700" fill="#006E66">Bid 100 rises to 3</text>
+<rect x="36" y="360" width="728" height="1" fill="#D5DFE6"/>
+<rect x="36" y="380" width="179" height="93" fill="#EFF3FC"/>
+<text x="48" y="416" font-family="Inter,Arial,sans-serif" font-size="29" font-weight="700" fill="#3455A3">3</text>
+<text x="48" y="440" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="700" fill="#14253A">executions</text>
+<text x="48" y="460" font-family="DejaVu Sans Mono,monospace" font-size="13" font-weight="400" fill="#495F74">F = 3</text>
+<rect x="219" y="380" width="179" height="93" fill="#E8F6F2"/>
+<text x="231" y="416" font-family="Inter,Arial,sans-serif" font-size="29" font-weight="700" fill="#006E66">6</text>
+<text x="231" y="440" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="700" fill="#14253A">private fills</text>
+<text x="231" y="460" font-family="DejaVu Sans Mono,monospace" font-size="13" font-weight="400" fill="#495F74">2 × F</text>
+<rect x="402" y="380" width="179" height="93" fill="#EFF3FC"/>
+<text x="414" y="416" font-family="Inter,Arial,sans-serif" font-size="29" font-weight="700" fill="#3455A3">3</text>
+<text x="414" y="440" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="700" fill="#14253A">public trades</text>
+<text x="414" y="460" font-family="DejaVu Sans Mono,monospace" font-size="13" font-weight="400" fill="#495F74">F</text>
+<rect x="585" y="380" width="179" height="93" fill="#E8F6F2"/>
+<text x="597" y="416" font-family="Inter,Arial,sans-serif" font-size="29" font-weight="700" fill="#006E66">3</text>
+<text x="597" y="440" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="700" fill="#14253A">depth updates</text>
+<text x="597" y="460" font-family="DejaVu Sans Mono,monospace" font-size="13" font-weight="400" fill="#495F74">D = 2 asks + 1 bid</text>
+<text x="36" y="519" font-family="DejaVu Sans Mono,monospace" font-size="15" font-weight="700" fill="#006E66">02</text>
+<text x="73" y="519" font-family="Inter,Arial,sans-serif" font-size="19" font-weight="700" fill="#14253A">Same three fills, different public output</text>
+<text x="36" y="546" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="400" fill="#495F74">Each bar counts public events. All three commands also produce six private fills.</text>
+<text x="36" y="593" font-family="Inter,Arial,sans-serif" font-size="14.5" font-weight="700" fill="#14253A">One ask price, fully filled</text>
+<rect x="310" y="571" width="49" height="32" fill="#3455A3"/>
+<rect x="363" y="571" width="49" height="32" fill="#3455A3"/>
+<rect x="416" y="571" width="49" height="32" fill="#3455A3"/>
+<rect x="469" y="571" width="49" height="32" fill="#006E66"/>
+<text x="699" y="593" font-family="DejaVu Sans Mono,monospace" font-size="16" font-weight="700" fill="#14253A">4</text>
+<text x="36" y="642" font-family="Inter,Arial,sans-serif" font-size="14.5" font-weight="700" fill="#14253A">Three ask prices, fully filled</text>
+<rect x="310" y="620" width="49" height="32" fill="#3455A3"/>
+<rect x="363" y="620" width="49" height="32" fill="#3455A3"/>
+<rect x="416" y="620" width="49" height="32" fill="#3455A3"/>
+<rect x="469" y="620" width="49" height="32" fill="#006E66"/>
+<rect x="522" y="620" width="49" height="32" fill="#006E66"/>
+<rect x="575" y="620" width="49" height="32" fill="#006E66"/>
+<text x="699" y="642" font-family="DejaVu Sans Mono,monospace" font-size="16" font-weight="700" fill="#14253A">6</text>
+<text x="36" y="691" font-family="Inter,Arial,sans-serif" font-size="14.5" font-weight="700" fill="#14253A">Three ask prices, bid rests</text>
+<rect x="310" y="669" width="49" height="32" fill="#3455A3"/>
+<rect x="363" y="669" width="49" height="32" fill="#3455A3"/>
+<rect x="416" y="669" width="49" height="32" fill="#3455A3"/>
+<rect x="469" y="669" width="49" height="32" fill="#006E66"/>
+<rect x="522" y="669" width="49" height="32" fill="#006E66"/>
+<rect x="575" y="669" width="49" height="32" fill="#006E66"/>
+<rect x="628" y="669" width="49" height="32" fill="#006E66"/>
+<text x="699" y="691" font-family="DejaVu Sans Mono,monospace" font-size="16" font-weight="700" fill="#14253A">7</text>
+<rect x="310" y="722" width="12" height="12" fill="#3455A3"/>
+<text x="330" y="733" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700" fill="#495F74">Trade</text>
+<rect x="432" y="722" width="12" height="12" fill="#006E66"/>
+<text x="452" y="733" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700" fill="#495F74">Final depth</text>
+<text x="36" y="771" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="700" fill="#23374C">D counts distinct (side, price) keys. A bid and an ask at 100 count separately.</text>
+<text x="36" y="818" font-family="DejaVu Sans Mono,monospace" font-size="15" font-weight="700" fill="#006E66">03</text>
+<text x="73" y="818" font-family="Inter,Arial,sans-serif" font-size="19" font-weight="700" fill="#14253A">The combined cost of a successful order</text>
+<text x="36" y="859" font-family="DejaVu Sans Mono,monospace" font-size="26" font-weight="700" fill="#006E66">O(1 + H + F + (D + R) log P)</text>
+<text x="36" y="888" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="400" fill="#23374C">R is 1 if an incoming remainder rests, otherwise 0. H bounds the previous result reset.</text>
+<text x="36" y="914" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="400" fill="#23374C">Assumes average hash costs and amortized container operations, including event appends.</text>
+<rect x="36" y="937" width="728" height="85" fill="#E8F6F2"/>
+<rect x="36" y="937" width="4" height="85" fill="#006E66"/>
+<text x="53" y="960" font-family="DejaVu Sans Mono,monospace" font-size="13" font-weight="700" fill="#006E66">COUNTING RULE</text>
+<text x="53" y="984" font-family="Inter,Arial,sans-serif" font-size="14.4" font-weight="400" fill="#23374C">An accepted order emits 3F + D records. A rejection emits one private record and skips the book.</text>
+<text x="53" y="1004" font-family="Inter,Arial,sans-serif" font-size="14.4" font-weight="400" fill="#23374C">The synchronous receipt is separate. Bar colors group event types without specifying delivery order.</text>
+<rect x="36" y="1033" width="728" height="1" fill="#14253A"/>
+<text x="36" y="1060" font-family="DejaVu Sans Mono,monospace" font-size="13" font-weight="700" fill="#495F74">21 DEC 2026    /    DESIGN REFERENCE</text>
+<text x="683" y="1060" font-family="DejaVu Sans Mono,monospace" font-size="14" font-weight="700" fill="#006E66">02 / 03</text>
+</svg>

@@ -1,0 +1,86 @@
+<svg xml:space="preserve" xmlns="http://www.w3.org/2000/svg" width="800" height="1090" viewBox="0 0 800 1090" role="img" aria-labelledby="title description">
+<title id="title">Benchmark guide</title><desc id="description">Benchmark boundaries, allocation risks and controlled comparisons for the map and deque baseline.</desc>
+<rect x="0" y="0" width="800" height="1090" fill="#FCFDFE"/>
+<rect x="36" y="38" width="5" height="8" fill="#006E66"/>
+<rect x="43" y="32" width="5" height="14" fill="#006E66"/>
+<rect x="50" y="26" width="5" height="20" fill="#006E66"/>
+<text x="68" y="45" font-family="DejaVu Sans Mono,monospace" font-size="14" font-weight="700" fill="#006E66">GOJUPA    /    SLICE 1</text>
+<text x="546" y="45" font-family="DejaVu Sans Mono,monospace" font-size="14" font-weight="700" fill="#495F74">C++23     MAP + DEQUE</text>
+<rect x="36" y="61" width="728" height="1.2" fill="#14253A"/>
+<text x="35" y="110" font-family="Inter,Arial,sans-serif" font-size="36" font-weight="700" fill="#14253A">Benchmark guide</text>
+<text x="37" y="140" font-family="Inter,Arial,sans-serif" font-size="16" font-weight="400" fill="#495F74">Vary one factor at a time. These experiments are proposals for future benchmarking.</text>
+<text x="36" y="181" font-family="DejaVu Sans Mono,monospace" font-size="15" font-weight="700" fill="#006E66">01</text>
+<text x="73" y="181" font-family="Inter,Arial,sans-serif" font-size="19" font-weight="700" fill="#14253A">Choose the timed boundary</text>
+<rect x="36" y="196" width="728" height="28" fill="#14253A"/>
+<text x="47" y="215" font-family="DejaVu Sans Mono,monospace" font-size="12" font-weight="700" fill="#FFFFFF">BOUNDARY</text>
+<text x="218" y="215" font-family="DejaVu Sans Mono,monospace" font-size="12" font-weight="700" fill="#FFFFFF">INCLUDE</text>
+<text x="509" y="215" font-family="DejaVu Sans Mono,monospace" font-size="12" font-weight="700" fill="#FFFFFF">KEEP OUTSIDE</text>
+<rect x="36" y="224" width="728" height="34" fill="#F1F5F8"/>
+<text x="47" y="246.0" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700" fill="#006E66">Price ladder</text>
+<text x="218" y="246.0" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">One selected ladder operation</text>
+<text x="509" y="246.0" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">Book logic and output</text>
+<text x="47" y="280.0" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700" fill="#006E66">OrderBook</text>
+<text x="218" y="280.0" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Reset, match, append, rest</text>
+<text x="509" y="280.0" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">Routing and publication</text>
+<rect x="36" y="292" width="728" height="34" fill="#F1F5F8"/>
+<text x="47" y="314.0" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700" fill="#006E66">Exchange</text>
+<text x="218" y="314.0" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Validation through final receipt</text>
+<text x="509" y="314.0" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">Seeding and verification</text>
+<text x="47" y="348.0" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700" fill="#006E66">Observation</text>
+<text x="218" y="348.0" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Snapshot, filter or clear in isolation</text>
+<text x="509" y="348.0" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">Submission latency</text>
+<rect x="36" y="360" width="728" height="1" fill="#D5DFE6"/>
+<text x="36" y="402" font-family="DejaVu Sans Mono,monospace" font-size="15" font-weight="700" fill="#006E66">02</text>
+<text x="73" y="402" font-family="Inter,Arial,sans-serif" font-size="19" font-weight="700" fill="#14253A">Isolate a change</text>
+<rect x="36" y="416" width="728" height="28" fill="#14253A"/>
+<text x="47" y="435" font-family="DejaVu Sans Mono,monospace" font-size="12" font-weight="700" fill="#FFFFFF">COMPARE</text>
+<text x="261" y="435" font-family="DejaVu Sans Mono,monospace" font-size="12" font-weight="700" fill="#FFFFFF">HOLD STEADY</text>
+<text x="535" y="435" font-family="DejaVu Sans Mono,monospace" font-size="12" font-weight="700" fill="#FFFFFF">WATCH</text>
+<rect x="36" y="444" width="728" height="33" fill="#F1F5F8"/>
+<text x="47" y="465.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700" fill="#23374C">Rest at old vs new price</text>
+<text x="261" y="465.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Same initial P and order count</text>
+<text x="535" y="465.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">Node and FIFO allocation</text>
+<text x="47" y="498.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700" fill="#23374C">Partial vs last fill</text>
+<text x="261" y="498.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">One execution, same best price</text>
+<text x="535" y="498.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">Level removal and frees</text>
+<rect x="36" y="510" width="728" height="33" fill="#F1F5F8"/>
+<text x="47" y="531.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700" fill="#23374C">One vs many prices</text>
+<text x="261" y="531.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Same F, no resting remainder</text>
+<text x="535" y="531.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">D and depth lookup cost</text>
+<text x="47" y="564.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700" fill="#23374C">Exact fill vs residual</text>
+<text x="261" y="564.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Same resting FIFO and F</text>
+<text x="535" y="564.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">Extra insert and depth key</text>
+<rect x="36" y="576" width="728" height="33" fill="#F1F5F8"/>
+<text x="47" y="597.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700" fill="#23374C">Few vs many prior fills</text>
+<text x="261" y="597.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Same current book and command</text>
+<text x="535" y="597.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">H and retained capacity</text>
+<text x="47" y="630.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700" fill="#23374C">Warm vs growing buffers</text>
+<text x="261" y="630.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Identical command and outputs</text>
+<text x="535" y="630.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">Reallocation and tail cost</text>
+<rect x="36" y="642" width="728" height="33" fill="#F1F5F8"/>
+<text x="47" y="663.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700" fill="#23374C">Sparse vs busy routing</text>
+<text x="261" y="663.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Same local book and fills</text>
+<text x="535" y="663.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">Hash load and rehashing</text>
+<text x="47" y="696.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700" fill="#23374C">Short vs long FIFO</text>
+<text x="261" y="696.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Same P, different N</text>
+<text x="535" y="696.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">Snapshot traversal cost</text>
+<rect x="36" y="708" width="728" height="1" fill="#D5DFE6"/>
+<text x="36" y="749" font-family="DejaVu Sans Mono,monospace" font-size="15" font-weight="700" fill="#006E66">03</text>
+<text x="73" y="749" font-family="Inter,Arial,sans-serif" font-size="19" font-weight="700" fill="#14253A">Track memory separately</text>
+<text x="36" y="782" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="700" fill="#006E66">No new allocation</text>
+<text x="210" y="782" font-family="Inter,Arial,sans-serif" font-size="14.3" font-weight="400" fill="#23374C">Price and depth reads, plus one existing FIFO match in the ladder.</text>
+<text x="36" y="812" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="700" fill="#006E66">Frees permitted</text>
+<text x="210" y="812" font-family="Inter,Arial,sans-serif" font-size="14.3" font-weight="400" fill="#23374C">An exhausted order or level can release storage during a match.</text>
+<text x="36" y="842" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="700" fill="#3455A3">Growth permitted</text>
+<text x="210" y="842" font-family="Inter,Arial,sans-serif" font-size="14.3" font-weight="400" fill="#23374C">Insertion, routing, execution and event vectors, and owning snapshots.</text>
+<text x="36" y="883" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="400" fill="#23374C">Run the same behavioral checks before comparing implementations. Rebuild equivalent state</text>
+<text x="36" y="906" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="400" fill="#23374C">outside the timer and separate cold starts from warmed runs. Report failures separately.</text>
+<rect x="36" y="932" width="728" height="90" fill="#E8F6F2"/>
+<rect x="36" y="932" width="4" height="90" fill="#006E66"/>
+<text x="53" y="955" font-family="DejaVu Sans Mono,monospace" font-size="13" font-weight="700" fill="#006E66">SAVE WITH EACH RUN</text>
+<text x="53" y="979" font-family="Inter,Arial,sans-serif" font-size="14.4" font-weight="400" fill="#23374C">Commit, compiler and flags, hardware, allocator, seed, sample count, warm-up and repetitions.</text>
+<text x="53" y="999" font-family="Inter,Arial,sans-serif" font-size="14.4" font-weight="400" fill="#23374C">Report p50, p99, p99.9, throughput, allocations, frees and bytes. Keep raw samples for tails.</text>
+<rect x="36" y="1033" width="728" height="1" fill="#14253A"/>
+<text x="36" y="1060" font-family="DejaVu Sans Mono,monospace" font-size="13" font-weight="700" fill="#495F74">21 DEC 2026    /    DESIGN REFERENCE</text>
+<text x="683" y="1060" font-family="DejaVu Sans Mono,monospace" font-size="14" font-weight="700" fill="#006E66">03 / 03</text>
+</svg>

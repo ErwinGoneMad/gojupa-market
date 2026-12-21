@@ -1,0 +1,101 @@
+<svg xml:space="preserve" xmlns="http://www.w3.org/2000/svg" width="800" height="1090" viewBox="0 0 800 1090" role="img" aria-labelledby="title description">
+<title id="title">Operation costs</title><desc id="description">Ladder, book, exchange and recorder costs with average and amortized bounds.</desc>
+<rect x="0" y="0" width="800" height="1090" fill="#FCFDFE"/>
+<rect x="36" y="38" width="5" height="8" fill="#006E66"/>
+<rect x="43" y="32" width="5" height="14" fill="#006E66"/>
+<rect x="50" y="26" width="5" height="20" fill="#006E66"/>
+<text x="68" y="45" font-family="DejaVu Sans Mono,monospace" font-size="14" font-weight="700" fill="#006E66">GOJUPA    /    SLICE 1</text>
+<text x="546" y="45" font-family="DejaVu Sans Mono,monospace" font-size="14" font-weight="700" fill="#495F74">C++23     MAP + DEQUE</text>
+<rect x="36" y="61" width="728" height="1.2" fill="#14253A"/>
+<text x="35" y="110" font-family="Inter,Arial,sans-serif" font-size="36" font-weight="700" fill="#14253A">Operation costs</text>
+<text x="37" y="140" font-family="Inter,Arial,sans-serif" font-size="16" font-weight="400" fill="#495F74">Design targets and cost estimates for Slice 1. No latency measurements yet.</text>
+<text x="36" y="180" font-family="DejaVu Sans Mono,monospace" font-size="15" font-weight="700" fill="#006E66">01</text>
+<text x="73" y="180" font-family="Inter,Arial,sans-serif" font-size="19" font-weight="700" fill="#14253A">Price level and ladder</text>
+<rect x="36" y="195" width="728" height="28" fill="#14253A"/>
+<text x="47" y="214" font-family="DejaVu Sans Mono,monospace" font-size="12" font-weight="700" fill="#FFFFFF">OPERATION</text>
+<text x="335" y="214" font-family="DejaVu Sans Mono,monospace" font-size="12" font-weight="700" fill="#FFFFFF">TIME</text>
+<text x="515" y="214" font-family="DejaVu Sans Mono,monospace" font-size="12" font-weight="700" fill="#FFFFFF">WHAT CHANGES</text>
+<rect x="36" y="223" width="728" height="31" fill="#F1F5F8"/>
+<text x="47" y="243.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Level depth and emptiness</text>
+<text x="335" y="243.5" font-family="DejaVu Sans Mono,monospace" font-size="14" font-weight="700" fill="#006E66">O(1)</text>
+<text x="515" y="243.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">Read one level</text>
+<text x="47" y="274.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Append to FIFO or match front</text>
+<text x="335" y="274.5" font-family="DejaVu Sans Mono,monospace" font-size="14" font-weight="700" fill="#006E66">O(1)</text>
+<text x="515" y="274.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">Append may allocate</text>
+<rect x="36" y="285" width="728" height="31" fill="#F1F5F8"/>
+<text x="47" y="305.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Lowest or highest price</text>
+<text x="335" y="305.5" font-family="DejaVu Sans Mono,monospace" font-size="14" font-weight="700" fill="#006E66">O(1)</text>
+<text x="515" y="305.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">Empty returns nullopt</text>
+<text x="47" y="336.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Depth lookup or insertion</text>
+<text x="335" y="336.5" font-family="DejaVu Sans Mono,monospace" font-size="14" font-weight="700" fill="#006E66">O(log P)</text>
+<text x="515" y="336.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">Insertion may allocate</text>
+<rect x="36" y="347" width="728" height="31" fill="#F1F5F8"/>
+<text x="47" y="367.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Match one order at an extreme</text>
+<text x="335" y="367.5" font-family="DejaVu Sans Mono,monospace" font-size="14" font-weight="700" fill="#006E66">O(1) amortized</text>
+<text x="515" y="367.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">Remove an empty level</text>
+<text x="47" y="398.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Walk either side in priority order</text>
+<text x="335" y="398.5" font-family="DejaVu Sans Mono,monospace" font-size="14" font-weight="700" fill="#006E66">O(N)</text>
+<text x="515" y="398.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">FIFO within each price</text>
+<rect x="36" y="409" width="728" height="31" fill="#F1F5F8"/>
+<text x="47" y="429.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Copy or compare book snapshots</text>
+<text x="335" y="429.5" font-family="DejaVu Sans Mono,monospace" font-size="14" font-weight="700" fill="#006E66">O(N) worst</text>
+<text x="515" y="429.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">Copy owns O(N) space</text>
+<rect x="36" y="440" width="728" height="1" fill="#D5DFE6"/>
+<text x="36" y="481" font-family="DejaVu Sans Mono,monospace" font-size="15" font-weight="700" fill="#006E66">02</text>
+<text x="73" y="481" font-family="Inter,Arial,sans-serif" font-size="19" font-weight="700" fill="#14253A">Submission and matching</text>
+<rect x="36" y="495" width="728" height="28" fill="#14253A"/>
+<text x="47" y="514" font-family="DejaVu Sans Mono,monospace" font-size="12" font-weight="700" fill="#FFFFFF">OPERATION</text>
+<text x="335" y="514" font-family="DejaVu Sans Mono,monospace" font-size="12" font-weight="700" fill="#FFFFFF">TIME</text>
+<text x="515" y="514" font-family="DejaVu Sans Mono,monospace" font-size="12" font-weight="700" fill="#FFFFFF">SCOPE</text>
+<rect x="36" y="523" width="728" height="31" fill="#F1F5F8"/>
+<text x="47" y="543.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Check quantity or issue an ID</text>
+<text x="335" y="543.5" font-family="DejaVu Sans Mono,monospace" font-size="14" font-weight="700" fill="#006E66">O(1)</text>
+<text x="515" y="543.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">Zero skips instrument lookup</text>
+<text x="47" y="574.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Register, find instrument or route</text>
+<text x="335" y="574.5" font-family="DejaVu Sans Mono,monospace" font-size="14" font-weight="700" fill="#006E66">O(1) average</text>
+<text x="515" y="574.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">Worst O(I) or O(A)</text>
+<rect x="36" y="585" width="728" height="31" fill="#F1F5F8"/>
+<text x="47" y="605.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Book only, fully filled</text>
+<text x="335" y="605.5" font-family="DejaVu Sans Mono,monospace" font-size="14" font-weight="700" fill="#006E66">O(F) amortized</text>
+<text x="515" y="605.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">No resting insertion</text>
+<text x="47" y="636.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Book only, positive remainder</text>
+<text x="335" y="636.5" font-family="DejaVu Sans Mono,monospace" font-size="14" font-weight="700" fill="#006E66">O(F + log P) amort.</text>
+<text x="515" y="636.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">Includes a pure rest</text>
+<rect x="36" y="647" width="728" height="31" fill="#F1F5F8"/>
+<text x="47" y="667.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Read final depth for D keys</text>
+<text x="335" y="667.5" font-family="DejaVu Sans Mono,monospace" font-size="14" font-weight="700" fill="#006E66">O(D log P)</text>
+<text x="515" y="667.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">Once per side and price</text>
+<text x="47" y="698.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Process F fills and route owners</text>
+<text x="335" y="698.5" font-family="DejaVu Sans Mono,monospace" font-size="14" font-weight="700" fill="#006E66">O(F) average</text>
+<text x="515" y="698.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">Two private fills per match</text>
+<rect x="36" y="709" width="728" height="31" fill="#F1F5F8"/>
+<text x="47" y="729.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Record one private or public event</text>
+<text x="335" y="729.5" font-family="DejaVu Sans Mono,monospace" font-size="14" font-weight="700" fill="#006E66">O(1) amortized</text>
+<text x="515" y="729.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">Growth can copy the stream</text>
+<rect x="36" y="740" width="728" height="1" fill="#D5DFE6"/>
+<text x="36" y="780" font-family="DejaVu Sans Mono,monospace" font-size="15" font-weight="700" fill="#006E66">03</text>
+<text x="73" y="780" font-family="Inter,Arial,sans-serif" font-size="19" font-weight="700" fill="#14253A">Observation and reuse</text>
+<rect x="36" y="793" width="728" height="28" fill="#14253A"/>
+<text x="47" y="812" font-family="DejaVu Sans Mono,monospace" font-size="12" font-weight="700" fill="#FFFFFF">OPERATION</text>
+<text x="335" y="812" font-family="DejaVu Sans Mono,monospace" font-size="12" font-weight="700" fill="#FFFFFF">TIME</text>
+<text x="515" y="812" font-family="DejaVu Sans Mono,monospace" font-size="12" font-weight="700" fill="#FFFFFF">SCOPE</text>
+<rect x="36" y="821" width="728" height="31" fill="#F1F5F8"/>
+<text x="47" y="841.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Filter private events, full pass</text>
+<text x="335" y="841.5" font-family="DejaVu Sans Mono,monospace" font-size="14" font-weight="700" fill="#006E66">O(V)</text>
+<text x="515" y="841.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">Scans all private records</text>
+<text x="47" y="872.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Borrow public span / read it all</text>
+<text x="335" y="872.5" font-family="DejaVu Sans Mono,monospace" font-size="14" font-weight="700" fill="#006E66">O(1) / O(U)</text>
+<text x="515" y="872.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">Observe before next write</text>
+<rect x="36" y="883" width="728" height="31" fill="#F1F5F8"/>
+<text x="47" y="903.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Clear recorder / reset executions</text>
+<text x="335" y="903.5" font-family="DejaVu Sans Mono,monospace" font-size="14" font-weight="700" fill="#006E66">O(V + U) / O(H)</text>
+<text x="515" y="903.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">Capacity retained</text>
+<rect x="36" y="914" width="728" height="1" fill="#D5DFE6"/>
+<text x="36" y="946" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700" fill="#14253A">P  occupied price levels     N  resting orders     F  executions     D  changed side–price keys</text>
+<text x="36" y="968" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700" fill="#14253A">I  instruments     A  active routes     V / U  private / public records     H  prior executions</text>
+<text x="36" y="993" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">Use the larger side for P and the relevant side or whole book for N. Log terms include a constant.</text>
+<text x="36" y="1014" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">Book rows exclude prior result reset, routing and publication. See page 2 for the combined cost.</text>
+<rect x="36" y="1033" width="728" height="1" fill="#14253A"/>
+<text x="36" y="1060" font-family="DejaVu Sans Mono,monospace" font-size="13" font-weight="700" fill="#495F74">21 DEC 2026    /    DESIGN REFERENCE</text>
+<text x="683" y="1060" font-family="DejaVu Sans Mono,monospace" font-size="14" font-weight="700" fill="#006E66">01 / 03</text>
+</svg>

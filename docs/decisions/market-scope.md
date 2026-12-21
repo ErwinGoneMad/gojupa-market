@@ -140,3 +140,116 @@ Neither experiment is part of Slice 1.
 | D063 | Record in two flat vectors. Filter private records lazily, expose a read-only public span and clear both while retaining capacity. | Preserve per-stream ordering with a linear private scan for small fixtures. |
 | D064 | Fail-stop on publication failure. | Earlier deliveries may already be visible. No rollback or subsequent submission is safe to assume. |
 | D065 | Prohibit reentrant submission with a per-exchange RAII guard. | A nested call could overwrite the reusable result even on one thread. |
+
+## Slice 1 ladder matching — 2026-12-21
+
+[Price ladder contract](price-ladder.md) · [OrderBook matching loop](../specifications/order-book.md)
+
+| ID | Choice | Reason and trade-off |
+| --- | --- | --- |
+| D066 | The ladder owns level insertion, delegates one FIFO match and removes an exhausted level before returning. No mutable level escapes. | The book selects the side and checks the limit. The ladder keeps its occupied keys consistent with FIFO state. |
+| D067 | `lowestPrice()` and `highestPrice()` return `std::optional<Price>` by value. | An empty side has no best price. Every representable price remains usable. |
+| D068 | `matchLowestOrder` and `matchHighestOrder` return one `Execution` by value. | The ladder captures the resting price before erasure and combines it with the level's `MatchExecution`. The book appends the result in matching order. |
+| D069 | Matching requires a nonempty ladder and a positive request. Fail-stop on an attempted match against an empty ladder. | The single writer has already observed a crossing price. An empty ladder here indicates an internal invariant violation. |
+
+## Slice 1 ladder insertion and observation — 2026-12-21
+
+[Insertion and traversal](price-ladder.md) · [FIFO observation](../specifications/price-level.md) · [Owning snapshot](../specifications/order-book.md)
+
+| ID | Choice | Reason and trade-off |
+| --- | --- | --- |
+| D070 | Accept `addRestingOrder(Order order)` by value. The book chooses the side and the ladder uses the order's own price. | A caller cannot supply a conflicting key. T3 chooses the insertion mechanics within the map baseline. |
+| D071 | Keep mutation private. Allow short-lived, read-only order references during observation. | Finish traversal before mutation. No mutable order, level or storage handle escapes. |
+| D072 | Expose lazy FIFO and price-ordered traversal through the shared `ReadOnlyOrderRange` concept. | Require one-pass access to `const Order&`. Priority, lifetime and laziness remain behavioral obligations. |
+| D073 | Materialize the ranges inside `OrderBook::snapshot()` and retain the owning result from D044. | The snapshot survives later book changes. Descending price traversal preserves FIFO within each price. |
+
+## Slice 1 ladder concept — 2026-12-21
+
+[PriceLadderLike contract](price-ladder.md) · [Benchmark follow-up](deferred.md)
+
+| ID | Choice | Reason and trade-off |
+| --- | --- | --- |
+| D074 | Require default initialization and eight operations through `PriceLadderLike`. | Both sides of a book start empty. The concept checks the expressions used for price discovery, depth, matching, insertion and traversal. |
+| D075 | Use `std::same_as` for scalar, optional, execution and void results. Use `ReadOnlyOrderRange` for traversal. | Reject implicit conversions and reference returns for value results. Allow each storage type to choose its range representation. |
+| D076 | Select `MapPriceLadder` through the `PriceLadder` alias and check that alias with `static_assert`. Keep `OrderBook` concrete for Slice 1. | Defer a constrained book template until comparative benchmarks need multiple ladder types in one executable. |
+
+## Slice 1 ladder guarantees — 2026-12-21
+
+
+| ID | Choice | Reason and trade-off |
+| --- | --- | --- |
+| D077 | Apply L01–L12 to every ladder implementation. | Price priority, total depth and resting identity must survive a storage change. |
+| D078 | Adopt the map and deque cost targets for price access, insertion, matching, traversal and storage. | Distinguish the work per execution from final depth lookups, result reuse and output. Amortized bounds give no tail latency guarantee. |
+| D079 | Keep behavior universal and document complexity per implementation. | A different storage layout can trade slower insertion for faster reads. Compare equivalent workloads after checking behavior. |
+| D080 | Require no new dynamic allocation for price and depth reads or matching an existing FIFO front inside the ladder. Allow deallocation during matching and growth on insertion, snapshot creation and C1 result append. | This isolates a measurable property while keeping realistic storage growth in scope. Strict allocation freedom across the entire engine remains deferred. |
+
+## Session 12 design closeout
+
+
+The question numbers below map directly to the owner's 31 approvals. The linked contracts define the details.
+
+### [PriceLevel](../specifications/price-level.md)
+
+| ID | Q | Decision | Rationale or consequence |
+| --- | --- | --- | --- |
+| D081 | 1 | Remove the dedicated front-order snapshot. | The FIFO range already supports observation. |
+| D082 | 2 | Defer the order count accessor. | No Slice 1 consumer needs a separate count. |
+| D083 | 3 | Matching an empty FIFO is fail-stop. | A valid ladder match has already established an occupied price. |
+| D084 | 4 | Freeze five level operations. | Append, match, total, emptiness and read-only FIFO traversal cover the agreed responsibilities. |
+
+### [Domain types](../specifications/first-slice-domain.md)
+
+| ID | Q | Decision | Rationale or consequence |
+| --- | --- | --- | --- |
+| D085 | 5 | Use an optional positive-quantity factory. | Only zero fails within the ordinary quantity domain. The Exchange owns the reason. |
+| D086 | 6 | Use checked arithmetic operators. | Keep familiar notation and enforce the domain on every operation. |
+| D087 | 7 | Restrict arithmetic to the approved typed operations. | Full fills produce a zero-capable quantity. Depth has a wider type. |
+| D088 | 8 | Check bounds in every build before arithmetic. | Reject zero at entry. Stop on internal underflow, overflow or impossible positive conversion. |
+| D089 | 9 | Support `constexpr` for valid domain operations where practical. | Enable compile-time fixture values and checks. |
+| D090 | 10 | Adopt `fromRaw` and checked `fromWhole` for Price. | Keep scaled units distinct from whole points and exclude floating-point construction. |
+| D091 | 11 | Use same-type value comparisons. | Order only prices and quantity types. Use equality for IDs, orders and snapshots. |
+
+### [Registration and observation](../specifications/exchange.md)
+
+| ID | Q | Decision | Rationale or consequence |
+| --- | --- | --- | --- |
+| D092 | 12 | Expose explicit startup registration on Exchange. | The registry owns the books and the fixture can establish its single instrument. |
+| D093 | 13 | Return `expected<void, RegistrationError>` from registration. | A duplicate must preserve the book and report a configuration error. |
+| D094 | 14 | Register by `InstrumentId` alone. | Defer dynamic listing and product metadata. |
+| D095 | 15 | Expose `Exchange::snapshot` by instrument. | Keep book ownership private and provide an independent diagnostic value. |
+| D096 | 16 | Return `optional<BookSnapshot>`. | Distinguish an unknown instrument from a registered empty book. |
+| D097 | 17 | Keep route and generator state private. | Observe receipts, events and book values. |
+
+### [Fixture](../specifications/slice-one-fixture.md)
+
+| ID | Q | Decision | Rationale or consequence |
+| --- | --- | --- | --- |
+| D098 | 18 | Seed S1 through normal Exchange submission. | Exercise real identity assignment, resting and routing. |
+| D099 | 19 | Verify setup before clearing captured events. | Retain the assigned S1 ID and snapshot. Preserve routes, sequences and book state. |
+| D100 | 20 | Use typed fixture constants. | A is participant 1, B is 2, instrument 1, price 100 and quantities 5, 2 and 0. |
+| D101 | 21 | Construct one fresh fixture per scenario. | Keep recorder, publisher and Exchange lifetimes ordered and cases independent. |
+
+### [Harness](../specifications/slice-one-tooling.md)
+
+| ID | Q | Decision | Rationale or consequence |
+| --- | --- | --- | --- |
+| D102 | 22 | Use GoogleTest with CTest. | Use typed assertions and fixtures under the current test runner. |
+| D103 | 23 | Use a pinned test-only `FetchContent` dependency with a local source option. | Record the exact pin during setup. Keep production targets independent. |
+| D104 | 24 | Separate acceptance, unit and support code under tests. | Create directories only as needed. |
+
+### [Acceptance assertions](../specifications/slice-one-fixture.md)
+
+| ID | Q | Decision | Rationale or consequence |
+| --- | --- | --- | --- |
+| D105 | 25 | Approve the exact partial-fill assertions for A. | Verify both reports, shared match identity, anonymous output and original S1. |
+| D106 | 26 | Approve the zero-quantity assertions for B. | Verify the rejection, absence of other output and unchanged owning snapshots. |
+| D107 | 27 | Avoid extra sequencing guarantees. | Verify promised per-stream ordering without imposing cross-stream timing. |
+| D108 | 28 | Keep exactly two initial acceptance scenarios. | Track additional checks in the separate backlog. |
+
+### [Implementation and review](../specifications/slice-one-tooling.md)
+
+| ID | Q | Decision | Rationale or consequence |
+| --- | --- | --- | --- |
+| D109 | 29 | Keep owner approval over public contracts, behavior and targets. | T3 owns private implementation choices and proposes any contract changes. |
+| D110 | 30 | Use staged TDD with a separately approved foundation. | Freeze tests, establish a real seed, record meaningful red for each case and rerun unchanged after implementation. |
+| D111 | 31 | Require reviewed correctness evidence for completion. | Pass both scenarios, approved component tests, smoke and sanitizers. Resolve invariant issues, check scope and docs, then obtain independent and human review before merge. |

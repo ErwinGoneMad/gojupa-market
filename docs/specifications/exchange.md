@@ -1,6 +1,6 @@
 # Slice 1 · Exchange submission and routing
 
-Accepted 2026-12-21 · [D046–D065](../decisions/market-scope.md) · [Domain types](first-slice-domain.md) · [OrderBook](order-book.md) · [Frozen acceptance scenarios](first-slice-acceptance.md)
+Accepted 2026-12-21 · [D046–D065 and D092–D097](../decisions/market-scope.md) · [Domain types](first-slice-domain.md) · [OrderBook](order-book.md) · [Frozen acceptance scenarios](first-slice-acceptance.md)
 
 The scripted caller supplies a participant and a request. The exchange validates the request, assigns an ID, selects the book, tracks resting ownership and separates private reports from anonymous public events. The book owns matching and resting state. The fixture still uses one instrument.
 
@@ -29,6 +29,12 @@ class Exchange {
 public:
     explicit Exchange(EventPublisher& publisher);
 
+    [[nodiscard]] std::expected<void, RegistrationError>
+    registerInstrument(InstrumentId instrument_id);
+
+    [[nodiscard]] std::optional<BookSnapshot>
+    snapshot(InstrumentId instrument_id) const;
+
     [[nodiscard]] SubmissionResult newOrder(
         ParticipantId participant_id,
         const NewOrderRequest& request
@@ -52,9 +58,21 @@ private:
 };
 ```
 
-This excerpt covers submission and its state. Startup registration and book snapshot access remain open. See [event delivery](event-delivery.md) for the publisher alias, recorder and submission guard. The tagged keys require hash support consistent with equality. The caller supplies participant identity separately from the trade instructions. Authentication is outside the scripted fixture.
+The excerpt refers to the startup error type described below. See [event delivery](event-delivery.md) for the publisher alias, recorder and submission guard. The tagged keys require hash support consistent with equality. The caller supplies participant identity separately from the trade instructions. Authentication is outside the scripted fixture.
 
 The return value is the synchronous receipt. Success carries the exchange ID even for an immediately filled order. Failure carries the same reason as the single private rejection. The receipt generates no extra ACK. Private fills and public market events use separate outputs.
+
+## Startup and observation
+
+Register instruments explicitly during startup, before the first submission. The registry owns one initially empty book per distinct instrument ID. Only the ID is needed. A duplicate returns a distinct `RegistrationError` denoting duplicate registration and leaves the original book intact. This is a startup error, separate from an order rejection. Dynamic listing and product metadata remain deferred.
+
+| `snapshot(instrument_id)` | Meaning |
+| --- | --- |
+| `std::nullopt` | Instrument absent. Observation never creates a book. |
+| Engaged snapshot with two empty sides | Registered instrument with no resting orders. |
+| Engaged snapshot with orders | Independent copies in [book priority order](order-book.md#affected-levels-and-observations). |
+
+Observe completed commands from the owning thread. The fixture obtains snapshots through this API and has no access to book internals, routing tables or ID generators. An owning snapshot remains valid across further commands.
 
 ## Validation precedence
 
@@ -171,3 +189,4 @@ Start each case with S1 selling 5 at 100 and a route from S1 to seller A. Begin 
 | Buy 2 at 100 | B gets the incoming ID. A and B each receive their own fill for 2 at 100. Public outputs show one anonymous trade and sell depth 3. | S1 remains with 3. Only S1 → A remains in the routing table. |
 | Buy 0 at 100 | Error `zero_quantity`. Only B receives a private rejection. No public output. | S1 remains with 5. The route and next ID are unchanged. |
 
+See the [approved fixture and assertions](slice-one-fixture.md) for the complete checks. Later validation rules remain in [deferred work](../decisions/deferred.md).

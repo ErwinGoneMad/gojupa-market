@@ -46,7 +46,27 @@ If validation grows beyond the private exchange method, assess a dedicated valid
 | Concurrency | Establish arrival sequencing, single-writer boundaries and publication lifetimes before adding threads, queues or atomics. Revisit ID synchronization only if writer ownership changes. |
 | Broader market | Resume [product work](../specifications/gor3m.md) for fixing aggregation, quotation, tick economics, listing, expiry, settlement and scenario restoration. Resolve multi-book coordination, calendar spreads, implied liquidity, direct versus implied priority and any pro-rata or venue-specific rules separately. |
 
+## Test backlog
+
+D108 · The [initial acceptance fixture](../specifications/slice-one-fixture.md) contains A and B only. Authorize the following separately. Select component tests where the guarantee is internal.
+
+| Priority | Candidate checks |
+| --- | --- |
+| High · Validation | Unknown instrument and zero quantity on an unknown instrument, including precedence |
+| High · Matching | Exact full fill, multiple FIFO orders at one price, multiple prices, incoming remainder and non-crossing submission |
+| High · Lifecycle | Route cleanup, reused result isolation and reentrant submission |
+| High · Arithmetic | Quantity and aggregate boundaries, exact exhaustion and unsafe arithmetic |
+| Medium · Identity | Order and match ID exhaustion |
+
+Property tests, differential testing and fuzzing remain future work. Defer a level order count until a consumer needs it. The read-only FIFO range already covers observation. Revisit dynamic instrument listing, decimal parsing and literals with their respective product and protocol requirements.
+
+## Allocation and latency
+
+After Slice 1, use [separate measurement boundaries](../architecture/operation-costs.md#benchmark-design) to establish which operations allocate or free storage, including spillover from result reuse, routing and recording. Revisit strict engine-wide allocation freedom only with measured demand, explicit capacity and a failure policy. Keep D080 in force for ladder reads and matches. Reconsider sentinel prices only if observation costs justify a study and the entire signed price domain remains supported.
+
 ## Storage and performance experiments
+
+When comparative benchmarks require multiple ladder types in one executable, introduce a `BasicOrderBook<Ladder>` constrained by [PriceLadderLike](price-ladder.md). Keep the existing `OrderBook` name for the baseline specialization. Run the same behavioral suite against each candidate before comparing latency. Cover empty state, price and FIFO priority, partial fills, level exhaustion, depth and traversal. This work adds no scenarios to the frozen Slice 1 suite.
 
 Establish correctness first. Compare candidates with the same workload and report allocations, memory use and latency separately. No speed advantage is assumed.
 

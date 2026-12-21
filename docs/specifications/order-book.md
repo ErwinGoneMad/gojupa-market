@@ -39,7 +39,7 @@ private:
 };
 ```
 
-`MatchExecution` comes from the level. It holds the resting order ID, executed quantity and resting remainder. The book adds the resting price. For each fill, read the incoming ID from the enclosing result and the resting ID from `execution.match.resting_order_id`. An isolated `Execution` lacks the incoming identity.
+`MatchExecution` comes from the level. It holds the resting order ID, executed quantity and resting remainder. The [ladder](../decisions/price-ladder.md) adds the resting price and returns one `Execution` by value. For each fill, read the incoming ID from the enclosing result and the resting ID from `execution.match.resting_order_id`. An isolated `Execution` lacks the incoming identity.
 
 The frozen contract's completed result is available through the output parameter on normal return. The book retains no reference to either argument. The exchange consumes the result before reuse. No callbacks, participant data or publication inside the book.
 
@@ -49,7 +49,7 @@ The exchange owns a `std::optional<MatchResult>`. It [checks quantity and resolv
 
 1. On the first valid order, construct the result with the real ID, a zero remainder placeholder and an empty execution list. No ID is reserved. Keep the optional engaged.
 2. On every call the book clears the execution list, retaining its capacity, overwrites the incoming ID and initializes a separate `Quantity` remainder from the input. The original order stays unchanged.
-3. Match while there is remaining quantity and a crossing price. Record one execution per FIFO match and update the incoming remainder. Only pass a strictly positive request to `matchFrontOrder`.
+3. Match while there is remaining quantity and a crossing price. Record one execution per FIFO match and update the incoming remainder. The book passes a `PositiveQuantity` to the corresponding ladder match operation.
 4. Rest any positive remainder at the incoming limit, with the original ID and side. Finish the result even when there were no executions.
 5. The exchange consumes all fills and reads final depth before another command can mutate the book. Anything retained past reuse must own its data.
 
@@ -58,22 +58,30 @@ sequenceDiagram
     participant E as Exchange
     participant R as Exchange-owned result
     participant B as OrderBook
+    participant P as PriceLadders
     participant L as PriceLevel
     E->>E: Validate and assign ID
     E->>R: Construct once on first valid order
     E->>B: newOrder(order, result)
     B->>R: Reset fields and clear executions
     loop While positive remainder crosses
-        B->>L: matchFrontOrder(requested)
-        L-->>B: Resting ID, fill and remainder
-        B->>R: Append execution at resting price
+        B->>P: Match one order at selected extremity
+        P->>L: matchFrontOrder(requested)
+        L-->>P: Resting ID, fill and remainder
+        P->>P: Remove level if exhausted
+        P-->>B: Execution at resting price
+        B->>R: Append execution
     end
-    B->>B: Rest positive remainder
+    opt Positive remainder
+        B->>P: Rest on incoming side at limit
+    end
     B-->>E: Book and result complete
     E->>R: Read executions and remainder
     E->>B: Read depth at each affected level
     B-->>E: Final aggregates including zeros
 ```
+
+See [operation costs](../architecture/operation-costs.md) for matching, reset and final depth lookup costs.
 
 ## Price-time priority
 
@@ -88,18 +96,16 @@ Dispatch once on the incoming side to a private `template<Side IncomingSide>` ma
 flowchart TD
     Start["Positive remainder"] --> Cross{"Best opposite price exists and crosses?"}
     Cross -->|No| Rest["Append remainder at incoming limit"]
-    Cross -->|Yes| Match["Match one FIFO front"]
-    Match --> Record["Record fill and reduce remainder"]
-    Record --> Empty{"Level empty?"}
-    Empty -->|Yes| Erase["Erase level immediately"]
-    Empty -->|No| More{"Quantity left?"}
-    Erase --> More
+    Cross -->|Yes| Match["Ladder matches one FIFO front"]
+    Match --> Cleanup["Ladder erases level if exhausted"]
+    Cleanup --> Record["Book records execution and reduces remainder"]
+    Record --> More{"Quantity left?"}
     More -->|Yes| Cross
     More -->|No| Done["Complete result"]
     Rest --> Done
 ```
 
-A partially filled front keeps its ID and position. Remove exhausted levels even on the last execution. Reacquire the best level after a structural change. Never rely on a borrowed reference surviving erasure or insertion.
+A partially filled front keeps its ID and position. The ladder removes exhausted levels even on the last execution. The book queries the best price again before each further match. Never rely on a borrowed reference surviving erasure or insertion.
 
 ## Affected levels and observations
 
@@ -118,7 +124,7 @@ The exchange knows the instrument, side and limit from the submission. Fills at 
 
 The two fills at 99 produce one depth update. At 100 the bid and ask each need an update. This illustration adds no acceptance scenario or cross-stream ordering guarantee.
 
-`snapshot()` returns an independent copy of all resting orders. Bids descend by price, asks ascend, and each price retains FIFO order. Equality compares ordered values, including identity, side, price and outstanding quantity. The defaulted comparison requires value equality on `Order`. Copying costs O(N) time and space for N resting orders. Use it for diagnostics and acceptance observations outside matching.
+`snapshot()` copies `bids_.ordersDescending()` into the snapshot's bids and `asks_.ordersAscending()` into its asks. Both [read-only ranges](../decisions/price-ladder.md#traversal-and-lifetimes) preserve FIFO within each price. Complete traversal before mutation. The returned vectors own every order and remain valid after the book changes or is destroyed. Equality compares ordered values, including identity, side, price and outstanding quantity. The defaulted comparison requires value equality on `Order`. Copying costs O(N) time and space for N resting orders. Use it for diagnostics and acceptance observations outside matching.
 
 ## Invariants
 
@@ -156,3 +162,4 @@ C1 permits vector growth. Ladder and FIFO insertion can allocate too. Fail-stop 
 - **A.** After a buy of 2 at 100 against S1 selling 5 at 100, the result has one fill for 2 at 100 against S1 and zero incoming remainder. The snapshot contains only S1 selling 3 at 100. The exchange reads sell depth 3 and routes the reports.
 - **B.** For a zero buy, compare independent snapshots before and after the rejection. They must be equal. The only output is the buyer's private rejection.
 
+The [acceptance specification](first-slice-acceptance.md) remains authoritative for all private and public assertions. The [approved fixture](slice-one-fixture.md) translates the two scenarios into checks through the Exchange.
