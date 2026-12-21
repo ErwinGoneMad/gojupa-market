@@ -1,17 +1,13 @@
-# Gojupa workspace
+# Gojupa docs
 
 
+## Start with a question
 
-**Quick reference** · [Clang and Cursor](specifications/slice-one-tooling.md#clang-and-cursor) · [Operation costs](architecture/operation-costs.md) · [Event counts](architecture/operation-costs.md#one-order) · [Benchmark design](architecture/operation-costs.md#benchmark-design)
+- **What runs today?** [Slice 1 status, code walkthrough, and test evidence](slice-one-status.md)
+- **What must not break?** [Frozen acceptance scenarios](specifications/first-slice-acceptance.md)
 
-**Design contracts** · [Slice 1 domain types](specifications/first-slice-domain.md) · [Frozen acceptance scenarios](specifications/first-slice-acceptance.md) · [PriceLadder](decisions/price-ladder.md) · [PriceLevel](specifications/price-level.md) · [OrderBook](specifications/order-book.md) · [Exchange](specifications/exchange.md) · [Event delivery](specifications/event-delivery.md) · [Deferred work](decisions/deferred.md)
+## Reference
 
-
-One home for shared design notes and specifications. [Client docs](https://github.com/ErwinGoneMad/gojupa-clients/blob/main/docs/README.md) point here instead of duplicating them.
-
-- [Architecture](architecture/README.md): component boundaries, data flow, and diagrams.
-- [Specifications](specifications/README.md): contracts, protocol, and acceptance criteria.
-- [Decisions](decisions/README.md): accepted choices and the alternatives we considered.
 
 
 
