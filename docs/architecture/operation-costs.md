@@ -2,7 +2,7 @@
 
 [Lookup by method](#method-index) · [One order](#one-order) · [Benchmark design](#benchmark-design) · [Ladder contract](../decisions/price-ladder.md#ladder-invariants)
 
-**Map + deque · C++23 · 21 December 2026.** D078 sets the ladder targets. The other costs below follow from the current design. No measured latency or throughput is available yet.
+**Map + deque · C++23 · 22 December 2026.** D078 sets the ladder targets. The other costs below follow from the current design. No measured latency or throughput is available yet.
 
 ![Complexity chart for FIFO, ladder, OrderBook, Exchange and event capture. A method index follows.](charts/operation-costs.svg)
 
@@ -54,6 +54,11 @@ Read log P as log₂(P + 2), including empty sides. Constant work includes fixed
 | Active route lookup, insert or erase | O(1) average per operation | Worst O(A). An insertion may allocate or rehash. Only positive resting remainders retain routes. |
 | Process executions and identify depth keys | O(F + 1) average | Owner resolution, checked remainders and contiguous price runs. O(1) extra scan state. |
 | Read final aggregate depth | O(D log P) | Includes removed levels and a possible new bid or ask. |
+
+### What S1-03 actually scans
+
+[Exchange](../../src/exchange.hpp) walks the completed execution list three times. For F fills the first pass validates F resting routes with `contains` and reconciles quantity before any report. The second pass resolves F owners with `find`, computes per-fill remainders and delivers the reports and trades. The third pass identifies price runs. It reads D − R opposing depths and then R incoming depths.
+
 
 ### Delivery and observation
 

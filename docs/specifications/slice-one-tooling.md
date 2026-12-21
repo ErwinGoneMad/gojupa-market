@@ -4,7 +4,7 @@ Run from the market repository root. Use CMake 3.25 or newer, Make and a C++23-c
 
 ## Reproduce the foundation checks
 
-Run from a fresh worktree based on main after [PR #6](https://github.com/ErwinGoneMad/gojupa-market/pull/6). Record the actual base and compare the fixture and acceptance source with S1-01 before and after the task. The diff should be empty. Check Git status for untracked files. Use the offline instructions below first if dependency downloads are unavailable.
+Run on main after [PR #8](https://github.com/ErwinGoneMad/gojupa-market/pull/8) for the passing result. To replay the two original failures, use a separate worktree at [df825ac](https://github.com/ErwinGoneMad/gojupa-market/tree/df825acbb01af12a17d12a14382d00a919c7d4b6). Record the actual base and compare the fixture and acceptance source with S1-01 before and after the task. The diff should be empty. Check Git status for untracked files. Use the offline instructions below first if dependency downloads are unavailable.
 
 ```sh
 git status -sb
@@ -16,6 +16,7 @@ cmake --build --preset dev
 ctest --test-dir build/dev -N -L '^acceptance$'
 ctest --test-dir build/dev -L '^foundation$' --no-tests=error --output-on-failure
 ctest --preset acceptance
+ctest --test-dir build/dev --no-tests=error --output-on-failure
 cmake --workflow --preset sanitize
 ```
 
@@ -25,8 +26,9 @@ Run the acceptance and sanitizer commands independently so a failing acceptance 
 | --- | --- |
 | Smoke | The scenario printer works. It exercises no market behavior. |
 | Foundation | The public API registers the instrument and rests the seed. A snapshot taken before submission remains empty. |
-| Acceptance | Expect exactly two cases. At S1-02 both fail after setup at [the buyer event assertions](../slice-one-status.md#evidence-before-matching). An empty suite, a compilation error or a failed seed cannot establish red. After S1-03 both must pass unchanged. |
+| Acceptance | Expect exactly two cases. At S1-02 both fail after setup at [the buyer event assertions](../slice-one-status.md#evidence-before-matching). An empty suite, a compilation error or a failed seed cannot establish red. At S1-03 both pass unchanged. The full dev run must also include tooling and foundation. |
 | Sanitize | Runs registered tests with ASan and UBSan. A failed assertion also produces a nonzero exit. Inspect sanitizer diagnostics separately. |
+
 
 S1-01 pins GoogleTest v1.18.0 at `063de7e9578f82b369302001269680b4b1553359` through test-only CMake FetchContent. For offline use, configure each preset with a verified local copy before building. Substitute the absolute source directory containing GoogleTest's top-level CMakeLists.txt.
 
@@ -45,7 +47,7 @@ bash tools/clang cursor
 
 This configures the C++23 dev preset, checks the LLVM tools, installs the LLVM clangd extension if missing and opens Cursor. The generated workspace lives in `build/gojupa.code-workspace` and keeps its settings local. It disables duplicate C/C++ IntelliSense and leaves formatting manual. Use **Clang: open in Cursor** in T3 Actions to repeat this after a workflow.
 
-- **Navigate.** Start in `tests/unit/foundation.cpp` when available. Follow `newOrder` with Cmd-click or F12, find references with Shift-F12 and return with Ctrl-minus. Earlier checkouts open `tests/tooling_smoke.cpp` instead. Follow `write_scenario_trace` to test navigation.
+- **Navigate.** Start in `tests/acceptance/slice_one.cpp` for matching or `tests/unit/foundation.cpp` for seeding. Follow `submitBuy` into the fixture. Follow `newOrder` with Cmd-click or F12, find references with Shift-F12 and return with Ctrl-minus. Earlier checkouts open `tests/tooling_smoke.cpp` instead. Follow `write_scenario_trace` to test navigation.
 - **Refresh.** Run `bash tools/clang setup` after switching worktrees or changing targets. The dev preset exports `build/dev/compile_commands.json`. [The clangd config](../../.clangd) selects it directly. No symlink is required.
 - **Analyze.** `bash tools/clang tidy` runs [selected checks](../../.clang-tidy) on project translation units from that database. It processes headers through their consumers and skips dependency targets. Warnings are advisory. Resolve build errors first.
 - **Review style.** `bash tools/clang format-check` checks tracked and new C++ files under `src/` and `tests/` against [the formatter rules](../../.clang-format). It reports differences without rewriting files. Keep frozen tests unchanged. Review unrelated style differences separately.
