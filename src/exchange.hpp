@@ -24,8 +24,7 @@ using OrderRoutingTable = std::unordered_map<OrderId, ParticipantId>;
 
 class Exchange {
 public:
-    explicit Exchange(EventPublisher& publisher) noexcept
-        : publisher_{publisher}
+    explicit Exchange(EventPublisher& publisher) noexcept : publisher_{publisher}
     {
     }
 
@@ -44,8 +43,7 @@ public:
         return {};
     }
 
-    [[nodiscard]] std::optional<BookSnapshot>
-    snapshot(InstrumentId instrument_id) const
+    [[nodiscard]] std::optional<BookSnapshot> snapshot(InstrumentId instrument_id) const
     {
         const auto it = books_.find(instrument_id);
         if (it == books_.end()) {
@@ -54,10 +52,8 @@ public:
         return it->second.snapshot();
     }
 
-    [[nodiscard]] SubmissionResult newOrder(
-        ParticipantId participant_id,
-        const NewOrderRequest& request
-    )
+    [[nodiscard]] SubmissionResult newOrder(ParticipantId participant_id,
+                                            const NewOrderRequest& request)
     {
         const SubmissionGuard guard{in_submission_};
 
@@ -87,9 +83,9 @@ public:
             OrderBook& book = validated->book.get();
             book.newOrder(order, *match_result_);
 
-            if (match_result_->incoming_order_id != order_id
-                || !match_result_->executions.empty()
-                || match_result_->incoming_remaining_quantity != Quantity{validated->quantity}) {
+            if (match_result_->incoming_order_id != order_id ||
+                !match_result_->executions.empty() ||
+                match_result_->incoming_remaining_quantity != Quantity{validated->quantity}) {
                 fail_stop();
             }
 
@@ -117,8 +113,7 @@ public:
 private:
     class SubmissionGuard {
     public:
-        explicit SubmissionGuard(bool& active) noexcept
-            : active_{active}
+        explicit SubmissionGuard(bool& active) noexcept : active_{active}
         {
             if (active_) {
                 fail_stop();
