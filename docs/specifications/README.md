@@ -8,6 +8,7 @@ The shared [protocol](protocol.md) lives here so the two repositories do not inv
 - [Slice 1 domain types](first-slice-domain.md) · identifiers, quantities and order lifecycle.
 - [Exchange](exchange.md) · submission, validation, identity and active routing.
 - [Event delivery](event-delivery.md) · publisher, recorder, lifetimes and failure handling.
+- [PriceLadder](../decisions/price-ladder.md) · mutation, observation and allocation guarantees. See the [operation charts](../architecture/operation-costs.md).
 - [PriceLevel](price-level.md) · FIFO contract and public update policy.
 - [OrderBook](order-book.md) · matching, result ownership, observations, invariants and failure policy.
 - [Slice 1 checks](slice-one-tooling.md) · CMake presets, acceptance labels and diagnostics.

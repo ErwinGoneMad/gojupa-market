@@ -1,5 +1,7 @@
 # Architecture
 
+[Slice 1 operation costs](operation-costs.md) · method index, event counts, allocation boundaries and benchmark design.
+
 [Slice 1 book diagrams](../decisions/price-ladder.md) · ladder ownership and partial fills.
 
 [OrderBook ownership and matching diagrams](../specifications/order-book.md) · result reuse and matching across prices.

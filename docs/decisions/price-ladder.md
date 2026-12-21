@@ -1,6 +1,6 @@
 # Slice 1 — price ladders and FIFO depth
 
-Accepted 2026-12-20 · [Decision register](market-scope.md) · [Domain types](../specifications/first-slice-domain.md)
+Updated 2026-12-21 · [Operation costs](../architecture/operation-costs.md) · [Decision register](market-scope.md) · [Domain types](../specifications/first-slice-domain.md)
 
 ## D030–D031 · One ladder type, two instances
 
@@ -29,7 +29,7 @@ Use a `PriceLadder` alias selecting a concrete wrapper around `std::map<Price, P
 | --- | --- |
 | Read lowest or highest occupied key | O(1) |
 | Find or insert a level by price | O(log P) |
-| Remove a level by price | O(log P) |
+| Match one FIFO front and remove its level if exhausted | O(1) amortized |
 | Read depth once the level is located | O(1) |
 
 A plain alias to the map would expose its iterator and invalidation rules to matching. Keep those details inside the wrapper. Callers cannot assume references survive structural changes. Compare flat and dense alternatives later using the same workload and behavior checks.
@@ -163,6 +163,52 @@ The concept checks valid calls and their result types. It cannot distinguish an 
 
 Keep `OrderBook` concrete in Slice 1. The [benchmark follow-up](deferred.md) records when to introduce a constrained book template and a shared behavioral suite.
 
-## Open for review
+## Ladder invariants
 
-The remaining review covers ladder invariants and complexity targets. The [Exchange contract](../specifications/exchange.md) fixes the submission signature. The [price-level contract](../specifications/price-level.md) records the approved `std::deque<Order>` baseline and mutation rules. The [OrderBook contract](../specifications/order-book.md) covers matching across levels and snapshot ordering.
+D077 · Approved 2026-12-21. Apply these guarantees to every ladder at successful operation boundaries. They complement [I01–I15](../specifications/order-book.md#invariants). Check them through review and tests without adding whole-book scans to matching.
+
+| ID | Required behavior |
+| --- | --- |
+| L01 | A newly default-constructed ladder is empty. |
+| L02 | Each occupied price maps to exactly one level on this ladder. |
+| L03 | No empty level remains after a successful mutation. |
+| L04 | Every resting order's limit price equals its level's key. |
+| L05 | Price observations yield the actual minimum and maximum occupied keys. Both are absent on an empty ladder. |
+| L06 | An unoccupied price has zero depth. |
+| L07 | A read never creates a level or changes price, quantity, identity or priority. |
+| L08 | One match consumes a positive quantity from exactly one FIFO front. A partial fill preserves its ID and position. Only a full fill removes it. |
+| L09 | The execution carries the original resting price, including when its level disappears. |
+| L10 | A complete traversal yields every resting order exactly once in the requested price direction and always in FIFO order within a price. |
+| L11 | No mutable reference, iterator or handle into ladder storage escapes. |
+| L12 | Check all depth arithmetic before an addition or subtraction could wrap. |
+
+## Baseline cost targets
+
+D078–D079 · For one side let P count occupied prices and N count resting orders. Logarithmic bounds include a constant for empty and singleton ladders.
+
+| Operation | Map and deque target |
+| --- | --- |
+| Lowest or highest price | O(1) |
+| Depth by price or insertion | O(log P) |
+| Match at either extremity, including possible level removal | O(1) amortized |
+| Full traversal in either direction | O(N) |
+| Storage | O(P + N) |
+
+The map distinguishes removing an already located element from searching for a key to remove. A second key search at every level exhaustion adds logarithmic work. The interface leaves mechanics to T3. The [full operation chart](../architecture/operation-costs.md) shows where this distinction affects a sweep.
+
+Keep L01–L12 fixed when comparing alternatives. Document each candidate's time, space and allocation costs separately. A different asymptotic cost can be a worthwhile trade under a measured workload.
+
+## Allocation boundary
+
+D080 · The rule covers successful operations inside the ladder, including its FIFO. It applies to both sides.
+
+| Path | Policy |
+| --- | --- |
+| Lowest price, highest price, depth by price | No new dynamic allocation, including empty and absent cases. |
+| Match an existing FIFO front | No new dynamic allocation, even on a full fill that empties a level. Deallocation is permitted. |
+| Rest an order | May allocate for an existing FIFO or a new price. |
+| Materialize a book snapshot | May allocate for independent order copies. |
+| Append an execution to the book result | Growth is allowed under [C1](../specifications/order-book.md#one-call-one-result). This occurs outside the ladder. |
+| Route or record events | Hash table and vector growth remain possible outside the ladder. |
+
+Treat this as a contract to verify on each supported toolchain. A complexity bound alone does not establish allocation behavior. Track frees independently. [Strict engine-wide guarantees](deferred.md#allocation-and-latency) remain deferred. The existing [fail-stop boundary](../specifications/order-book.md#failure-boundary) applies on internal failure.

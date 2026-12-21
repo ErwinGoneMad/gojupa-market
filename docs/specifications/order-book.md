@@ -81,6 +81,8 @@ sequenceDiagram
     B-->>E: Final aggregates including zeros
 ```
 
+See [operation costs](../architecture/operation-costs.md) for matching, reset and final depth lookup costs.
+
 ## Price-time priority
 
 Dispatch once on the incoming side to a private `template<Side IncomingSide>` matching routine. Select the opposite ladder, its best key and the crossing comparison at compile time. Both paths use the same FIFO algorithm. This is a design choice with no measured speed claim.

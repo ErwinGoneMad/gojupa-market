@@ -172,3 +172,13 @@ Neither experiment is part of Slice 1.
 | D074 | Require default initialization and eight operations through `PriceLadderLike`. | Both sides of a book start empty. The concept checks the expressions used for price discovery, depth, matching, insertion and traversal. |
 | D075 | Use `std::same_as` for scalar, optional, execution and void results. Use `ReadOnlyOrderRange` for traversal. | Reject implicit conversions and reference returns for value results. Allow each storage type to choose its range representation. |
 | D076 | Select `MapPriceLadder` through the `PriceLadder` alias and check that alias with `static_assert`. Keep `OrderBook` concrete for Slice 1. | Defer a constrained book template until comparative benchmarks need multiple ladder types in one executable. |
+
+## Slice 1 ladder guarantees — 2026-12-21
+
+
+| ID | Choice | Reason and trade-off |
+| --- | --- | --- |
+| D077 | Apply L01–L12 to every ladder implementation. | Price priority, total depth and resting identity must survive a storage change. |
+| D078 | Adopt the map and deque cost targets for price access, insertion, matching, traversal and storage. | Distinguish the work per execution from final depth lookups, result reuse and output. Amortized bounds give no tail latency guarantee. |
+| D079 | Keep behavior universal and document complexity per implementation. | A different storage layout can trade slower insertion for faster reads. Compare equivalent workloads after checking behavior. |
+| D080 | Require no new dynamic allocation for price and depth reads or matching an existing FIFO front inside the ladder. Allow deallocation during matching and growth on insertion, snapshot creation and C1 result append. | This isolates a measurable property while keeping realistic storage growth in scope. Strict allocation freedom across the entire engine remains deferred. |
