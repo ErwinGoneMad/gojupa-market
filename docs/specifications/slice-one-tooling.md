@@ -1,22 +1,49 @@
 # Slice 1 checks
 
-Run from the market repository root. Requirements: CMake 3.25 or newer, Make, and a C++23-capable compiler and standard library. T3 can expose the same commands as manual project actions from `t3.json`; nothing runs automatically.
+Run from the market repository root. Use CMake 3.25 or newer, Make and a C++23-capable compiler and standard library. T3 can expose the same commands as manual project actions from `t3.json`.
 
-| Command | What it proves |
+## Reproduce the foundation checks
+
+First check the [revision map](../slice-one-status.md#what-exists). At the December checkpoint, main contains the tooling smoke test. S1-01 adds the acceptance sources. S1-02 adds the implementation and foundation test. Use a checkout containing S1-02 for the commands below.
+
+```sh
+git status -sb
+git log -1 --oneline
+git diff --exit-code 5d42567 -- tests/acceptance tests/support/slice_one_fixture.hpp
+cmake --workflow --preset smoke
+cmake --preset dev
+cmake --build --preset dev
+ctest --test-dir build/dev -N -L '^acceptance$'
+ctest --test-dir build/dev -L '^foundation$' --no-tests=error --output-on-failure
+ctest --preset acceptance
+cmake --workflow --preset sanitize
+```
+
+Run the acceptance and sanitizer commands independently. Inspect new files in Git status as well as the tracked diff.
+
+| Check | Interpretation |
 | --- | --- |
-| `cmake --workflow --preset smoke` | Configures, builds, and checks the test-only diagnostic printer. This is a tooling check, not a market test. |
-| `cmake --workflow --preset acceptance` | Builds and runs only CTest entries labeled `acceptance`. **Intentionally fails until real acceptance tests are registered.** Missing tests are not a behavioral red result. |
-| `cmake --workflow --preset sanitize` | Runs registered tests in a separate ASan/UBSan build. Initially this only exercises the smoke test. Use a compiler with the sanitizer runtimes available. |
+| Smoke | The scenario printer works. It exercises no market behavior. |
+| Foundation | The public API registers the instrument and rests the seed. A snapshot taken before submission remains empty. |
+| Acceptance | Expect exactly two cases. At S1-02 both fail after setup at [the buyer event assertions](../slice-one-status.md#evidence-before-matching). An empty suite, a compilation error or a failed seed cannot establish red. After S1-03 both must pass unchanged. |
+| Sanitize | Runs registered tests with ASan and UBSan. A failed assertion also produces a nonzero exit. Inspect sanitizer diagnostics separately. |
+
+S1-01 pins GoogleTest v1.18.0 at `063de7e9578f82b369302001269680b4b1553359` through test-only CMake FetchContent. For offline use, configure each preset with a verified local copy before building. Substitute the absolute source directory containing GoogleTest's top-level CMakeLists.txt.
+
+```sh
+cmake --preset dev -DFETCHCONTENT_SOURCE_DIR_GOOGLETEST=/path/to/googletest
+cmake --preset sanitize -DFETCHCONTENT_SOURCE_DIR_GOOGLETEST=/path/to/googletest
+```
 
 ## Clang and Cursor
 
-Run in the worktree you want to review. On macOS, install LLVM once with `brew install llvm`. Use Node.js for the Cursor launcher and Python 3 for batch analysis.
+Use a worktree containing [the Clang tooling from PR #4](https://github.com/ErwinGoneMad/gojupa-market/pull/4). The original S1-02 revision predates this tooling on its branch. To navigate the foundation with these commands, the worktree must include both sets of changes. On macOS, install LLVM once with `brew install llvm`. Use Node.js for the Cursor launcher and Python 3 for batch analysis.
 
 ```sh
 bash tools/clang cursor
 ```
 
-This configures the C++23 dev preset, checks the LLVM tools, installs the LLVM clangd extension if missing and opens Cursor. The generated workspace lives in `build/gojupa.code-workspace` and keeps its settings local. It disables duplicate C/C++ IntelliSense and leaves formatting manual. Use **Open in Cursor** under the T3 Clang actions to repeat this after a workflow.
+This configures the C++23 dev preset, checks the LLVM tools, installs the LLVM clangd extension if missing and opens Cursor. The generated workspace lives in `build/gojupa.code-workspace` and keeps its settings local. It disables duplicate C/C++ IntelliSense and leaves formatting manual. Use **Clang: open in Cursor** in T3 Actions to repeat this after a workflow.
 
 - **Navigate.** Start in `tests/unit/foundation.cpp` when available. Follow `newOrder` with Cmd-click or F12, find references with Shift-F12 and return with Ctrl-minus. Earlier checkouts open `tests/tooling_smoke.cpp` instead. Follow `write_scenario_trace` to test navigation.
 - **Refresh.** Run `bash tools/clang setup` after switching worktrees or changing targets. The dev preset exports `build/dev/compile_commands.json`. [The clangd config](../../.clangd) selects it directly. No symlink is required.
@@ -27,15 +54,9 @@ These checks are manual and independent of behavior and sanitizer results. The [
 
 ## Approved test harness
 
-D102–D104 · Session 12 approved GoogleTest for assertions and fixtures, with CTest as the runner. Integration belongs to the first authorized T3 test task. The current tooling smoke executable is independent of GoogleTest.
+D102–D104 · GoogleTest supplies assertions and fixtures. CTest runs them. Keep production targets free of test dependencies. Use `tests/acceptance/` for the two approved cases, `tests/support/` for shared helpers and `tests/unit/` for separately approved component checks.
 
-- Limit GoogleTest to test-enabled builds. Use a pinned immutable revision via CMake `FetchContent` and support a local dependency source. Record the chosen pin and acquisition path during setup. Keep production targets free of test dependencies.
-- Put the two [approved scenarios](slice-one-fixture.md) in `tests/acceptance/`. Use `tests/support/` for shared fixture and diagnostic helpers and `tests/unit/` for separately approved component checks. Create directories only when needed.
-- Ensure CTest reports the two scenarios separately under the acceptance label. Do not count the tooling check or a component check as acceptance coverage.
-
-## When the acceptance tests are authorized
-
-- Tag executable checks for the two [frozen behaviors](first-slice-acceptance.md) with the CTest label `acceptance`. Keep the tooling smoke test out of that label.
+- Reserve the CTest label `acceptance` for the two [frozen behaviors](first-slice-acceptance.md). Use `tooling` and `foundation` for the other checks.
 - Assert typed outcomes and canonical book state. On failure, call `write_scenario_trace` with preformatted strings for the command, before/after book, ordered fills, private reports, and public events. The helper is diagnostic only, never the oracle. The caller owns the strings for the duration of the call; format and print only when useful.
 - Watch a compiled acceptance test fail for the intended behavioral assertion. Fix the implementation, then run that test unchanged. No-test, compile, and unrelated setup failures do not count as behavioral red.
 - Sanitizers complement assertions. Default UBSan does not make defined unsigned wraparound an error. Check domain arithmetic explicitly.
