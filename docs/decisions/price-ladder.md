@@ -118,6 +118,51 @@ The [level](../specifications/price-level.md) exposes its resting orders in FIFO
 - A consumer can rely on one pass. The concept checks input traversal and the reference type. It cannot verify correct ordering, laziness, referent lifetime or the absence of other mutable access paths. `std::ranges::borrowed_range` is unnecessary because iterators need not outlive the range object.
 - [Book snapshots](../specifications/order-book.md) own copies of the descending bids and ascending asks. Only those copies survive subsequent book mutations. Matching continues to use the extremity operations.
 
+## D074–D076 · Compile-time contract
+
+Agreed 2026-12-21. A default-constructed ladder is empty. The book uses the same concrete type for both sides.
+
+```cpp
+template<typename T>
+concept PriceLadderLike =
+    std::default_initializable<T> &&
+    requires(
+        T& ladder,
+        const T& observed,
+        Order order,
+        Price price,
+        PositiveQuantity quantity
+    ) {
+        { observed.lowestPrice() } noexcept
+            -> std::same_as<std::optional<Price>>;
+        { observed.highestPrice() } noexcept
+            -> std::same_as<std::optional<Price>>;
+        { observed.depthAt(price) }
+            -> std::same_as<AggregateQuantity>;
+
+        { ladder.addRestingOrder(order) }
+            -> std::same_as<void>;
+        { ladder.matchLowestOrder(quantity) }
+            -> std::same_as<Execution>;
+        { ladder.matchHighestOrder(quantity) }
+            -> std::same_as<Execution>;
+
+        { observed.ordersAscending() }
+            -> ReadOnlyOrderRange;
+        { observed.ordersDescending() }
+            -> ReadOnlyOrderRange;
+    };
+
+using PriceLadder = MapPriceLadder;
+static_assert(PriceLadderLike<PriceLadder>);
+```
+
+The check applies to the selected alias once the concrete type is complete. Only the two price queries require nonthrowing calls. A missing price has zero depth. Reading depth leaves the ladder unchanged.
+
+The concept checks valid calls and their result types. It cannot distinguish an insertion taking `Order` by value from a compatible overload taking `const Order&`. Review the by-value signature separately against D070. Default construction also needs a behavioral check for emptiness. Priority, quantities, traversal lifetimes and operation costs require separate verification.
+
+Keep `OrderBook` concrete in Slice 1. The [benchmark follow-up](deferred.md) records when to introduce a constrained book template and a shared behavioral suite.
+
 ## Open for review
 
-The complete ladder concept and complexity requirements remain open. The [Exchange contract](../specifications/exchange.md) fixes the submission signature. The [price-level contract](../specifications/price-level.md) records the approved `std::deque<Order>` baseline and mutation rules. The [OrderBook contract](../specifications/order-book.md) covers matching across levels and snapshot ordering.
+The remaining review covers ladder invariants and complexity targets. The [Exchange contract](../specifications/exchange.md) fixes the submission signature. The [price-level contract](../specifications/price-level.md) records the approved `std::deque<Order>` baseline and mutation rules. The [OrderBook contract](../specifications/order-book.md) covers matching across levels and snapshot ordering.

@@ -48,6 +48,8 @@ If validation grows beyond the private exchange method, assess a dedicated valid
 
 ## Storage and performance experiments
 
+When comparative benchmarks require multiple ladder types in one executable, introduce a `BasicOrderBook<Ladder>` constrained by [PriceLadderLike](price-ladder.md). Keep the existing `OrderBook` name for the baseline specialization. Run the same behavioral suite against each candidate before comparing latency. Cover empty state, price and FIFO priority, partial fills, level exhaustion, depth and traversal. This work adds no scenarios to the frozen Slice 1 suite.
+
 Establish correctness first. Compare candidates with the same workload and report allocations, memory use and latency separately. No speed advantage is assumed.
 
 | Baseline | Follow-up |

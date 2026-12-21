@@ -162,3 +162,13 @@ Neither experiment is part of Slice 1.
 | D071 | Keep mutation private. Allow short-lived, read-only order references during observation. | Finish traversal before mutation. No mutable order, level or storage handle escapes. |
 | D072 | Expose lazy FIFO and price-ordered traversal through the shared `ReadOnlyOrderRange` concept. | Require one-pass access to `const Order&`. Priority, lifetime and laziness remain behavioral obligations. |
 | D073 | Materialize the ranges inside `OrderBook::snapshot()` and retain the owning result from D044. | The snapshot survives later book changes. Descending price traversal preserves FIFO within each price. |
+
+## Slice 1 ladder concept — 2026-12-21
+
+[PriceLadderLike contract](price-ladder.md) · [Benchmark follow-up](deferred.md)
+
+| ID | Choice | Reason and trade-off |
+| --- | --- | --- |
+| D074 | Require default initialization and eight operations through `PriceLadderLike`. | Both sides of a book start empty. The concept checks the expressions used for price discovery, depth, matching, insertion and traversal. |
+| D075 | Use `std::same_as` for scalar, optional, execution and void results. Use `ReadOnlyOrderRange` for traversal. | Reject implicit conversions and reference returns for value results. Allow each storage type to choose its range representation. |
+| D076 | Select `MapPriceLadder` through the `PriceLadder` alias and check that alias with `static_assert`. Keep `OrderBook` concrete for Slice 1. | Defer a constrained book template until comparative benchmarks need multiple ladder types in one executable. |
