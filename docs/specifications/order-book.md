@@ -162,3 +162,4 @@ C1 permits vector growth. Ladder and FIFO insertion can allocate too. Fail-stop 
 - **A.** After a buy of 2 at 100 against S1 selling 5 at 100, the result has one fill for 2 at 100 against S1 and zero incoming remainder. The snapshot contains only S1 selling 3 at 100. The exchange reads sell depth 3 and routes the reports.
 - **B.** For a zero buy, compare independent snapshots before and after the rejection. They must be equal. The only output is the buyer's private rejection.
 
+The [acceptance specification](first-slice-acceptance.md) remains authoritative for all private and public assertions. The [approved fixture](slice-one-fixture.md) translates the two scenarios into checks through the Exchange.

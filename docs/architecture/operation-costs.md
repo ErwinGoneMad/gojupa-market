@@ -24,7 +24,7 @@ Read log P as log₂(P + 2), including empty sides. Constant work includes fixed
 
 | Operation | Time | Allocation or state |
 | --- | --- | --- |
-| Level `empty`, `orderCount`, `totalQuantity`, `frontOrder` | O(1) | Front requires a nonempty FIFO. It returns a value. |
+| Level `empty`, `totalQuantity` | O(1) | Read FIFO emptiness or maintained depth. |
 | Level `addRestingOrder` | O(1) | Append can acquire deque storage. |
 | Level `matchFrontOrder` | O(1) | Reduce or remove one front. May free a block. |
 | Level `orders` | O(number of orders at that price) for a full pass | Lazy read-only FIFO. |
@@ -47,6 +47,8 @@ Read log P as log₂(P + 2), including empty sides. Constant work includes fixed
 | Same, match then rest | O(F + log P) amortized | One incoming-side insertion. |
 | `OrderBook::depthAt` | O(log P) | O(1) to select the side, then one ladder query. |
 | `snapshot` and snapshot equality | O(N) copy, O(N) worst comparison | Copies use O(N) space. Comparison can stop at the first difference. |
+| `Exchange::registerInstrument` | O(1) average, O(I) worst | Startup only. May allocate a book or grow the registry. A duplicate preserves the existing book. |
+| `Exchange::snapshot` | O(1) average lookup plus O(N) for a present book | Worst lookup O(I). Unknown instrument returns an empty optional. A known book yields an owning copy. |
 | `validateOrder` | O(1) zero, O(1) average positive | One registry lookup for positive quantity, worst O(I). |
 | Generator `next`, `FillReport::isFilled`, submission guard | O(1) each | One order ID per acceptance. One shared match ID per execution. |
 | Active route lookup, insert or erase | O(1) average per operation | Worst O(A). An insertion may allocate or rehash. Only positive resting remainders retain routes. |

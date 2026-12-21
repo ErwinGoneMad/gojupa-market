@@ -1,6 +1,7 @@
 # Decisions
 
-[Market scope and decision register](market-scope.md) · D001–D080, including open items.
+[Market scope and decision register](market-scope.md) · D001–D111, including open items.
+
 
 [Price ladder and FIFO diagrams](price-ladder.md) · D030–D033 and D066–D080.
 
@@ -8,7 +9,7 @@
 
 [OrderBook contract and diagrams](../specifications/order-book.md) · D037–D045.
 
-[Exchange submission, routing and events](../specifications/exchange.md) · D046–D060.
+[Exchange submission, routing and events](../specifications/exchange.md) · D046–D060 and D092–D097.
 
 [Event delivery and recording](../specifications/event-delivery.md) · D061–D065.
 

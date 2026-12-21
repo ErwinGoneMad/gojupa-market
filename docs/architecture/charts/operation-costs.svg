@@ -16,7 +16,7 @@
 <text x="335" y="214" font-family="DejaVu Sans Mono,monospace" font-size="12" font-weight="700" fill="#FFFFFF">TIME</text>
 <text x="515" y="214" font-family="DejaVu Sans Mono,monospace" font-size="12" font-weight="700" fill="#FFFFFF">WHAT CHANGES</text>
 <rect x="36" y="223" width="728" height="31" fill="#F1F5F8"/>
-<text x="47" y="243.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">FIFO front, count, total, empty</text>
+<text x="47" y="243.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Level depth and emptiness</text>
 <text x="335" y="243.5" font-family="DejaVu Sans Mono,monospace" font-size="14" font-weight="700" fill="#006E66">O(1)</text>
 <text x="515" y="243.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">Read one level</text>
 <text x="47" y="274.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Append to FIFO or match front</text>
@@ -51,7 +51,7 @@
 <text x="47" y="543.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Check quantity or issue an ID</text>
 <text x="335" y="543.5" font-family="DejaVu Sans Mono,monospace" font-size="14" font-weight="700" fill="#006E66">O(1)</text>
 <text x="515" y="543.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">Zero skips instrument lookup</text>
-<text x="47" y="574.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Find instrument or route by ID</text>
+<text x="47" y="574.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#23374C">Register, find instrument or route</text>
 <text x="335" y="574.5" font-family="DejaVu Sans Mono,monospace" font-size="14" font-weight="700" fill="#006E66">O(1) average</text>
 <text x="515" y="574.5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" fill="#495F74">Worst O(I) or O(A)</text>
 <rect x="36" y="585" width="728" height="31" fill="#F1F5F8"/>
