@@ -26,6 +26,11 @@
   ],
   "buildPresets": [
     {
+      "name": "smoke",
+      "configurePreset": "dev",
+      "targets": ["gojupa_tooling_smoke"]
+    },
+    {
       "name": "dev",
       "configurePreset": "dev"
     },
@@ -86,7 +91,7 @@
         },
         {
           "type": "build",
-          "name": "dev"
+          "name": "smoke"
         },
         {
           "type": "test",
