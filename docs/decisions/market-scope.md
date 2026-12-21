@@ -140,3 +140,14 @@ Neither experiment is part of Slice 1.
 | D063 | Record in two flat vectors. Filter private records lazily, expose a read-only public span and clear both while retaining capacity. | Preserve per-stream ordering with a linear private scan for small fixtures. |
 | D064 | Fail-stop on publication failure. | Earlier deliveries may already be visible. No rollback or subsequent submission is safe to assume. |
 | D065 | Prohibit reentrant submission with a per-exchange RAII guard. | A nested call could overwrite the reusable result even on one thread. |
+
+## Slice 1 ladder matching — 2026-12-21
+
+[Price ladder contract](price-ladder.md) · [OrderBook matching loop](../specifications/order-book.md)
+
+| ID | Choice | Reason and trade-off |
+| --- | --- | --- |
+| D066 | The ladder owns level insertion, delegates one FIFO match and removes an exhausted level before returning. No mutable level escapes. | The book selects the side and checks the limit. The ladder keeps its occupied keys consistent with FIFO state. |
+| D067 | `lowestPrice()` and `highestPrice()` return `std::optional<Price>` by value. | An empty side has no best price. Every representable price remains usable. |
+| D068 | `matchLowestOrder` and `matchHighestOrder` return one `Execution` by value. | The ladder captures the resting price before erasure and combines it with the level's `MatchExecution`. The book appends the result in matching order. |
+| D069 | Matching requires a nonempty ladder and a positive request. Fail-stop on an attempted match against an empty ladder. | The single writer has already observed a crossing price. An empty ladder here indicates an internal invariant violation. |

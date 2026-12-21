@@ -61,6 +61,29 @@ This example adds a second order to expose a common error. Publishing S1's remai
 
 Incremental accounting avoids scanning the queue on every depth read. It introduces a consistency obligation on every mutation. Guard against overflow and underflow. The exchange reads post-match depth from the book before another submission can change it.
 
+## D066–D069 · Best price and one FIFO match
+
+Agreed 2026-12-21. The following excerpt covers price observation and matching. Both sides use the same ladder type.
+
+```cpp
+[[nodiscard]] std::optional<Price> lowestPrice() const noexcept;
+[[nodiscard]] std::optional<Price> highestPrice() const noexcept;
+
+[[nodiscard]] Execution matchLowestOrder(PositiveQuantity requested);
+[[nodiscard]] Execution matchHighestOrder(PositiveQuantity requested);
+```
+
+| Incoming side | Opposite ladder | Observe | Cross when | Match one front |
+| --- | --- | --- | --- | --- |
+| Buy | Asks | `lowestPrice()` | Limit ≥ ask | `matchLowestOrder` |
+| Sell | Bids | `highestPrice()` | Limit ≤ bid | `matchHighestOrder` |
+
+An empty ladder returns `std::nullopt` from either price query. The book stops matching if no price exists or the price does not cross. It decides whether to rest a positive remainder. The ladder owns insertion of levels and exposes no mutable level references.
+
+For each crossing price the book supplies a strictly positive request. The ladder copies the selected key, calls `PriceLevel::matchFrontOrder` once and removes the level if its FIFO became empty. It returns an owning `Execution` containing the copied price and the level's result. The book appends this execution and checks the next price if quantity remains. No iterator or reference into an erased level is used.
+
+Calling either match operation on an empty ladder violates an internal precondition. Apply the [fail-stop policy](../specifications/order-book.md#failure-boundary) even in release builds. The single writer permits no intervening mutation between the book's crossing check and the match.
+
 ## Open for review
 
-The ladder concept requirements remain open. The [Exchange contract](../specifications/exchange.md) fixes the submission signature. The [price-level contract](../specifications/price-level.md) records the approved `std::deque<Order>` baseline and mutation rules. The [OrderBook contract](../specifications/order-book.md) covers matching across levels and snapshot ordering.
+The insertion signature, snapshot traversal and complete ladder concept remain open. The [Exchange contract](../specifications/exchange.md) fixes the submission signature. The [price-level contract](../specifications/price-level.md) records the approved `std::deque<Order>` baseline and mutation rules. The [OrderBook contract](../specifications/order-book.md) covers matching across levels and snapshot ordering.
