@@ -1,7 +1,7 @@
 # Gojupa workspace
 
 
-**Quick reference** · [Operation costs](architecture/operation-costs.md) · [Event counts](architecture/operation-costs.md#one-order) · [Benchmark design](architecture/operation-costs.md#benchmark-design)
+**Quick reference** · [Clang and Cursor](specifications/slice-one-tooling.md#clang-and-cursor) · [Operation costs](architecture/operation-costs.md) · [Event counts](architecture/operation-costs.md#one-order) · [Benchmark design](architecture/operation-costs.md#benchmark-design)
 
 **Current focus** · [Slice 1 domain types](specifications/first-slice-domain.md) · [Frozen acceptance scenarios](specifications/first-slice-acceptance.md) · [PriceLadder](decisions/price-ladder.md) · [PriceLevel](specifications/price-level.md) · [OrderBook](specifications/order-book.md) · [Exchange](specifications/exchange.md) · [Event delivery](specifications/event-delivery.md) · [Deferred work](decisions/deferred.md)
 

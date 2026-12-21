@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Run from any directory. Keep generated files and machine-specific paths inside build/.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+# A macOS GUI may start without the shell's Homebrew paths.
+if [[ "$(uname -s)" == Darwin ]]; then
+    export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
+fi
+action=${1:-setup}
+case "$action" in
+    setup|cursor|tidy|format-check) ;;
+    *) echo "Usage: bash tools/clang [setup|cursor|tidy|format-check]" >&2; exit 2 ;;
+esac
+
+require_tool() {
+    if ! command -v "$1" >/dev/null; then
+        echo "Missing $1. On macOS install Homebrew LLVM (brew install llvm) and CMake." >&2
+        exit 1
+    fi
+}
+
+if [[ "$action" != format-check ]]; then
+    require_tool cmake
+    # Keep compiler selection independent of the LLVM tools used below.
+    cmake --preset dev
+    db=build/dev/compile_commands.json
+    if [[ ! -s "$db" ]]; then echo "Missing $db" >&2; exit 1; fi
+fi
+
+if command -v brew >/dev/null; then
+    prefix=$(brew --prefix llvm 2>/dev/null || true)
+    if [[ -n "$prefix" && -d "$prefix/bin" ]]; then
+        export PATH="$prefix/bin:$PATH"
+    fi
+fi
+
+if [[ "$action" == format-check ]]; then
+    require_tool clang-format
+    # Include new, untracked worktree files as well as committed files.
+    files=()
+    while IFS= read -r -d '' path; do
+        if [[ -f "$path" ]]; then files+=("$path"); fi
+    done < <(git ls-files -z --cached --others --exclude-standard -- \
+        'src/*.hpp' 'src/*.cpp' 'src/*.h' 'src/*.ipp' 'tests/*.hpp' 'tests/*.cpp' 'tests/*.h')
+    if [[ ${#files[@]} -eq 0 ]]; then echo "No C++ files found" >&2; exit 1; fi
+    exec clang-format --dry-run --Werror --style=file "${files[@]}"
+fi
+
+if [[ "$action" == tidy ]]; then
+    require_tool clang-tidy
+    # Header-only components are analyzed through their registered consumers.
+    require_tool python3
+    python3 - "$db" <<'PY'
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+root = Path.cwd()
+files = set()
+for entry in json.loads(Path(sys.argv[1]).read_text()):
+    path = (Path(entry["directory"]) / entry["file"]).resolve()
+    if any(folder in path.parents for folder in (root / "src", root / "tests")):
+        files.add(str(path))
+if not files:
+    sys.exit("No project translation units in build/dev")
+sys.exit(subprocess.call(["clang-tidy", "-p", "build/dev", *sorted(files)]))
+PY
+    exit 0
+fi
+
+for name in clangd clang-tidy clang-format; do require_tool "$name"; done
+clangd --version
+clang-tidy --verify-config
+clang-format --style=file --dump-config >/dev/null
+if [[ "$action" == setup ]]; then exit 0; fi
+
+require_tool node
+editor=$(command -v cursor || true)
+if [[ -z "$editor" ]]; then editor="/Applications/Cursor.app/Contents/Resources/app/bin/cursor"; fi
+if [[ ! -x "$editor" ]]; then echo "Install the Cursor shell command in PATH." >&2; exit 1; fi
+
+extension=llvm-vs-code-extensions.vscode-clangd
+if ! "$editor" --list-extensions | grep -ix "$extension" >/dev/null; then
+    "$editor" --install-extension "$extension"
+fi
+node - "$(command -v clangd)" <<'JS'
+const fs = require("node:fs");
+const workspace = {
+    folders: [{path: ".."}],
+    settings: {
+        "clangd.path": process.argv[2],
+        "clangd.arguments": ["--background-index", "--clang-tidy"],
+        "C_Cpp.intelliSenseEngine": "disabled",
+        "[cpp]": {
+            "editor.defaultFormatter": "llvm-vs-code-extensions.vscode-clangd",
+            "editor.formatOnSave": false
+        }
+    }
+};
+fs.writeFileSync("build/gojupa.code-workspace", JSON.stringify(workspace, null, 2) + "\n");
+JS
+entry=tests/tooling_smoke.cpp
+if [[ -f tests/unit/foundation.cpp ]]; then entry=tests/unit/foundation.cpp; fi
+exec "$editor" "$PWD/build/gojupa.code-workspace" "$PWD/$entry"
