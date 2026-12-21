@@ -122,7 +122,7 @@ The exchange knows the instrument, side and limit from the submission. Fills at 
 
 The two fills at 99 produce one depth update. At 100 the bid and ask each need an update. This illustration adds no acceptance scenario or cross-stream ordering guarantee.
 
-`snapshot()` returns an independent copy of all resting orders. Bids descend by price, asks ascend, and each price retains FIFO order. Equality compares ordered values, including identity, side, price and outstanding quantity. The defaulted comparison requires value equality on `Order`. Copying costs O(N) time and space for N resting orders. Use it for diagnostics and acceptance observations outside matching.
+`snapshot()` copies `bids_.ordersDescending()` into the snapshot's bids and `asks_.ordersAscending()` into its asks. Both [read-only ranges](../decisions/price-ladder.md#traversal-and-lifetimes) preserve FIFO within each price. Complete traversal before mutation. The returned vectors own every order and remain valid after the book changes or is destroyed. Equality compares ordered values, including identity, side, price and outstanding quantity. The defaulted comparison requires value equality on `Order`. Copying costs O(N) time and space for N resting orders. Use it for diagnostics and acceptance observations outside matching.
 
 ## Invariants
 

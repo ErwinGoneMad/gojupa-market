@@ -84,6 +84,40 @@ For each crossing price the book supplies a strictly positive request. The ladde
 
 Calling either match operation on an empty ladder violates an internal precondition. Apply the [fail-stop policy](../specifications/order-book.md#failure-boundary) even in release builds. The single writer permits no intervening mutation between the book's crossing check and the match.
 
+## D070–D073 · Insertion and ordered observation
+
+Agreed 2026-12-21. These declarations describe the interface. T3 chooses the insertion mechanics and range composition within the agreed storage baseline.
+
+```cpp
+template<typename R>
+concept ReadOnlyOrderRange =
+    std::ranges::input_range<R> &&
+    std::same_as<std::ranges::range_reference_t<R>, const Order&>;
+```
+
+The ladder exposes these operations in addition to the price queries and matches above.
+
+```cpp
+void addRestingOrder(Order order);
+
+[[nodiscard]] ReadOnlyOrderRange auto ordersAscending() const;
+[[nodiscard]] ReadOnlyOrderRange auto ordersDescending() const;
+```
+
+The book passes a positive resting order to the ladder for its side. The ladder selects the level using `order.price`, creates it if absent and appends the order at the FIFO tail. No separate price argument or mutable storage handle crosses this boundary.
+
+### Traversal and lifetimes
+
+The [level](../specifications/price-level.md) exposes its resting orders in FIFO order. Each ladder traversal lazily yields every resting order once. An empty ladder yields an empty range. Changing direction reverses only price priority.
+
+| Resting orders in arrival order at each price | Ascending traversal | Descending traversal |
+| --- | --- | --- |
+| 101 holds A then B. 102 holds C then D. | A, B, C, D | C, D, A, B |
+
+- Keep the owner alive and unchanged throughout traversal. Keep the range alive while using its iterators. Finish observing before any mutation. Discard the range, iterators and references before the owner changes or is destroyed.
+- A consumer can rely on one pass. The concept checks input traversal and the reference type. It cannot verify correct ordering, laziness, referent lifetime or the absence of other mutable access paths. `std::ranges::borrowed_range` is unnecessary because iterators need not outlive the range object.
+- [Book snapshots](../specifications/order-book.md) own copies of the descending bids and ascending asks. Only those copies survive subsequent book mutations. Matching continues to use the extremity operations.
+
 ## Open for review
 
-The insertion signature, snapshot traversal and complete ladder concept remain open. The [Exchange contract](../specifications/exchange.md) fixes the submission signature. The [price-level contract](../specifications/price-level.md) records the approved `std::deque<Order>` baseline and mutation rules. The [OrderBook contract](../specifications/order-book.md) covers matching across levels and snapshot ordering.
+The complete ladder concept and complexity requirements remain open. The [Exchange contract](../specifications/exchange.md) fixes the submission signature. The [price-level contract](../specifications/price-level.md) records the approved `std::deque<Order>` baseline and mutation rules. The [OrderBook contract](../specifications/order-book.md) covers matching across levels and snapshot ordering.

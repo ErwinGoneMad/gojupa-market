@@ -151,3 +151,14 @@ Neither experiment is part of Slice 1.
 | D067 | `lowestPrice()` and `highestPrice()` return `std::optional<Price>` by value. | An empty side has no best price. Every representable price remains usable. |
 | D068 | `matchLowestOrder` and `matchHighestOrder` return one `Execution` by value. | The ladder captures the resting price before erasure and combines it with the level's `MatchExecution`. The book appends the result in matching order. |
 | D069 | Matching requires a nonempty ladder and a positive request. Fail-stop on an attempted match against an empty ladder. | The single writer has already observed a crossing price. An empty ladder here indicates an internal invariant violation. |
+
+## Slice 1 ladder insertion and observation — 2026-12-21
+
+[Insertion and traversal](price-ladder.md) · [FIFO observation](../specifications/price-level.md) · [Owning snapshot](../specifications/order-book.md)
+
+| ID | Choice | Reason and trade-off |
+| --- | --- | --- |
+| D070 | Accept `addRestingOrder(Order order)` by value. The book chooses the side and the ladder uses the order's own price. | A caller cannot supply a conflicting key. T3 chooses the insertion mechanics within the map baseline. |
+| D071 | Keep mutation private. Allow short-lived, read-only order references during observation. | Finish traversal before mutation. No mutable order, level or storage handle escapes. |
+| D072 | Expose lazy FIFO and price-ordered traversal through the shared `ReadOnlyOrderRange` concept. | Require one-pass access to `const Order&`. Priority, lifetime and laziness remain behavioral obligations. |
+| D073 | Materialize the ranges inside `OrderBook::snapshot()` and retain the owning result from D044. | The snapshot survives later book changes. Descending price traversal preserves FIFO within each price. |

@@ -32,6 +32,14 @@ public:
 - `frontOrder` requires a nonempty level and returns a snapshot by value. Callers cannot mutate the FIFO through an observation.
 - The book controls the loop and preserves execution order in one completed result. The level never publishes. The [OrderBook contract](order-book.md) defines result reuse and the failure policy.
 
+### Accepted FIFO observation · D071–D072
+
+```cpp
+[[nodiscard]] ReadOnlyOrderRange auto orders() const;
+```
+
+Return a lazy, read-only range over the entire FIFO, from the oldest resting order to the newest. An empty level yields an empty range. Observing the queue leaves its orders, priority and aggregate unchanged. The [range contract](../decisions/price-ladder.md#traversal-and-lifetimes) defines the lifetime of each `const Order&`. Both ladder directions use this same FIFO order.
+
 ## Policy B — individual executions and final depth
 
 For each incoming command, preserve every fill for the affected participants and publish one anonymous trade per execution. Publish one final aggregate per affected (instrument, side, price), even when several fills touch the same level. Read depth from the authoritative book after matching and before another command can mutate it. The public feed omits private identifiers.
