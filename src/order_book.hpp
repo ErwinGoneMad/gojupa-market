@@ -3,6 +3,7 @@
 #include "domain_types.hpp"
 #include "price_ladder.hpp"
 
+#include <optional>
 #include <vector>
 
 namespace gojupa {
@@ -30,11 +31,12 @@ public:
         result.incoming_order_id = order.id;
         result.incoming_remaining_quantity = Quantity{order.quantity};
 
-        // Matching against the opposite ladder belongs to S1-03.
         if (order.side == Side::buy) {
-            bids_.addRestingOrder(order);
+            matchOrder<Side::buy>(order, result);
+        } else if (order.side == Side::sell) {
+            matchOrder<Side::sell>(order, result);
         } else {
-            asks_.addRestingOrder(order);
+            fail_stop();
         }
     }
 
@@ -59,6 +61,73 @@ public:
     }
 
 private:
+    template <Side IncomingSide>
+    [[nodiscard]] std::optional<Price> bestOppositePrice() const noexcept
+    {
+        if constexpr (IncomingSide == Side::buy) {
+            return asks_.lowestPrice();
+        } else {
+            return bids_.highestPrice();
+        }
+    }
+
+    template <Side IncomingSide>
+    [[nodiscard]] static constexpr bool crosses(Price incoming_price, Price resting_price) noexcept
+    {
+        if constexpr (IncomingSide == Side::buy) {
+            return incoming_price >= resting_price;
+        } else {
+            return incoming_price <= resting_price;
+        }
+    }
+
+    template <Side IncomingSide>
+    [[nodiscard]] Execution matchBestOpposite(PositiveQuantity requested)
+    {
+        if constexpr (IncomingSide == Side::buy) {
+            return asks_.matchLowestOrder(requested);
+        } else {
+            return bids_.matchHighestOrder(requested);
+        }
+    }
+
+    template <Side IncomingSide> void matchOrder(const Order& order, MatchResult& result)
+    {
+        Quantity remaining{order.quantity};
+
+        while (const auto remaining_positive = PositiveQuantity::from(remaining)) {
+            const std::optional<Price> best_opposite = bestOppositePrice<IncomingSide>();
+            if (!best_opposite.has_value()) {
+                break;
+            }
+
+            const Price best_price = *best_opposite;
+            if (!crosses<IncomingSide>(order.price, best_price)) {
+                break;
+            }
+
+            const Execution execution = matchBestOpposite<IncomingSide>(*remaining_positive);
+            if (execution.price != best_price) {
+                fail_stop();
+            }
+
+            remaining -= execution.match.executed_quantity;
+            result.executions.push_back(execution);
+        }
+
+        if (const auto remaining_positive = PositiveQuantity::from(remaining)) {
+            PriceLadder& resting_ladder = IncomingSide == Side::buy ? bids_ : asks_;
+            resting_ladder.addRestingOrder(Order{
+                .id = order.id,
+                .price = order.price,
+                .quantity = *remaining_positive,
+                .side = IncomingSide,
+            });
+        }
+
+        result.incoming_remaining_quantity = remaining;
+    }
+
     PriceLadder bids_;
     PriceLadder asks_;
 };
