@@ -8,6 +8,23 @@ Run from the market repository root. Requirements: CMake 3.25 or newer, Make, an
 | `cmake --workflow --preset acceptance` | Builds and runs only CTest entries labeled `acceptance`. **Intentionally fails until real acceptance tests are registered.** Missing tests are not a behavioral red result. |
 | `cmake --workflow --preset sanitize` | Runs registered tests in a separate ASan/UBSan build. Initially this only exercises the smoke test. Use a compiler with the sanitizer runtimes available. |
 
+## Clang and Cursor
+
+Run in the worktree you want to review. On macOS, install LLVM once with `brew install llvm`. Use Node.js for the Cursor launcher and Python 3 for batch analysis.
+
+```sh
+bash tools/clang cursor
+```
+
+This configures the C++23 dev preset, checks the LLVM tools, installs the LLVM clangd extension if missing and opens Cursor. The generated workspace lives in `build/gojupa.code-workspace` and keeps its settings local. It disables duplicate C/C++ IntelliSense and leaves formatting manual. Use **Open in Cursor** under the T3 Clang actions to repeat this after a workflow.
+
+- **Navigate.** Start in `tests/unit/foundation.cpp` when available. Follow `newOrder` with Cmd-click or F12, find references with Shift-F12 and return with Ctrl-minus. Earlier checkouts open `tests/tooling_smoke.cpp` instead. Follow `write_scenario_trace` to test navigation.
+- **Refresh.** Run `bash tools/clang setup` after switching worktrees or changing targets. The dev preset exports `build/dev/compile_commands.json`. [The clangd config](../../.clangd) selects it directly. No symlink is required.
+- **Analyze.** `bash tools/clang tidy` runs [selected checks](../../.clang-tidy) on project translation units from that database. It processes headers through their consumers and skips dependency targets. Warnings are advisory. Resolve build errors first.
+- **Review style.** `bash tools/clang format-check` checks tracked and new C++ files under `src/` and `tests/` against [the formatter rules](../../.clang-format). It reports differences without rewriting files. Keep frozen tests unchanged. Review unrelated style differences separately.
+
+These checks are manual and independent of behavior and sanitizer results. The [launcher](../../tools/clang) uses the existing CMake compiler selection. The generated workspace points at Homebrew LLVM when installed. If Cursor's shell command is unavailable, install it from the command palette.
+
 ## Approved test harness
 
 D102–D104 · Session 12 approved GoogleTest for assertions and fixtures, with CTest as the runner. Integration belongs to the first authorized T3 test task. The current tooling smoke executable is independent of GoogleTest.

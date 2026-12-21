@@ -1,0 +1,14 @@
+Checks: >
+  -*,
+  clang-analyzer-core.*,
+  clang-analyzer-cplusplus.*,
+  bugprone-dangling-handle,
+  bugprone-use-after-move,
+  bugprone-unchecked-optional-access,
+  bugprone-unused-return-value,
+  performance-for-range-copy,
+  performance-unnecessary-copy-initialization,
+  performance-unnecessary-value-param,
+  readability-braces-around-statements
+HeaderFilterRegex: '(^|/)(src|tests)/'
+FormatStyle: file

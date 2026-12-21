@@ -12,6 +12,18 @@
     {
       "name": "Slice 1: sanitizer checks",
       "command": "cmake --workflow --preset sanitize"
+    },
+    {
+      "name": "Clang: open in Cursor",
+      "command": "bash tools/clang cursor"
+    },
+    {
+      "name": "Clang: static analysis",
+      "command": "bash tools/clang tidy"
+    },
+    {
+      "name": "Clang: check formatting",
+      "command": "bash tools/clang format-check"
     }
   ]
 }
