@@ -4,6 +4,7 @@
 #include "price_level.hpp"
 
 #include <concepts>
+#include <iterator>
 #include <map>
 #include <optional>
 #include <ranges>
@@ -66,9 +67,21 @@ public:
         it->second.addRestingOrder(order);
     }
 
-    // Defined in S1-03 when matching is authorized.
-    [[nodiscard]] Execution matchLowestOrder(PositiveQuantity requested);
-    [[nodiscard]] Execution matchHighestOrder(PositiveQuantity requested);
+    [[nodiscard]] Execution matchLowestOrder(PositiveQuantity requested)
+    {
+        if (levels_.empty()) {
+            fail_stop();
+        }
+        return matchAt(levels_.begin(), requested);
+    }
+
+    [[nodiscard]] Execution matchHighestOrder(PositiveQuantity requested)
+    {
+        if (levels_.empty()) {
+            fail_stop();
+        }
+        return matchAt(std::prev(levels_.end()), requested);
+    }
 
     [[nodiscard]] ReadOnlyOrderRange auto ordersAscending() const
     {
@@ -85,6 +98,21 @@ public:
     }
 
 private:
+    [[nodiscard]] Execution matchAt(std::map<Price, PriceLevel>::iterator it,
+                                    PositiveQuantity requested)
+    {
+        const Price resting_price = it->first;
+        const MatchExecution match = it->second.matchFrontOrder(requested);
+        if (it->second.empty()) {
+            // Erase by known iterator to avoid a second key lookup (D078, D080).
+            levels_.erase(it);
+        }
+        return Execution{
+            .price = resting_price,
+            .match = match,
+        };
+    }
+
     std::map<Price, PriceLevel> levels_;
 };
 

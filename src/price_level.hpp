@@ -28,8 +28,35 @@ public:
         total_quantity_ = updated_total;
     }
 
-    // Defined in S1-03 when matching is authorized.
-    [[nodiscard]] MatchExecution matchFrontOrder(PositiveQuantity requested);
+    [[nodiscard]] MatchExecution matchFrontOrder(PositiveQuantity requested)
+    {
+        if (orders_.empty()) {
+            fail_stop();
+        }
+
+        Order& front = orders_.front();
+        const OrderId resting_order_id = front.id;
+        const PositiveQuantity executed = min(requested, front.quantity);
+        const Quantity resting_remaining = front.quantity - executed;
+        const AggregateQuantity updated_total = total_quantity_ - executed;
+
+        if (const auto remaining_positive = PositiveQuantity::from(resting_remaining)) {
+            front.quantity = *remaining_positive;
+        } else {
+            orders_.pop_front();
+        }
+        total_quantity_ = updated_total;
+
+        if (orders_.empty() != (total_quantity_ == AggregateQuantity{0})) {
+            fail_stop();
+        }
+
+        return MatchExecution{
+            .resting_order_id = resting_order_id,
+            .executed_quantity = executed,
+            .resting_remaining_quantity = resting_remaining,
+        };
+    }
 
     [[nodiscard]] AggregateQuantity totalQuantity() const noexcept
     {
