@@ -17,12 +17,17 @@ set(BUILD_GMOCK OFF)
 set(INSTALL_GTEST OFF)
 FetchContent_MakeAvailable(googletest)
 
+add_library(gojupa_exchange INTERFACE)
+target_include_directories(gojupa_exchange INTERFACE ${PROJECT_SOURCE_DIR}/src)
+
+add_executable(gojupa_foundation unit/foundation.cpp)
+target_link_libraries(gojupa_foundation PRIVATE gojupa_exchange GTest::gtest_main)
+add_test(NAME gojupa.foundation COMMAND gojupa_foundation)
+set_tests_properties(gojupa.foundation PROPERTIES LABELS foundation)
+
 add_executable(gojupa_acceptance acceptance/slice_one.cpp)
-target_include_directories(gojupa_acceptance PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}
-    ${PROJECT_SOURCE_DIR}/src
-)
-target_link_libraries(gojupa_acceptance PRIVATE GTest::gtest_main)
+target_include_directories(gojupa_acceptance PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(gojupa_acceptance PRIVATE gojupa_exchange GTest::gtest_main)
 
 # Register from source so CTest can list the cases before Exchange builds.
 include(GoogleTest)
