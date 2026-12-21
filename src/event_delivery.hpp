@@ -69,13 +69,13 @@ public:
 
     [[nodiscard]] auto privateEventsFor(ParticipantId participant) const
     {
-        return private_events_
-            | std::views::filter([participant](const DirectedPrivateEvent& entry) {
-                return entry.recipient == participant;
-            })
-            | std::views::transform([](const DirectedPrivateEvent& entry) -> const PrivateEvent& {
-                return entry.event;
-            });
+        return private_events_ |
+               std::views::filter([participant](const DirectedPrivateEvent& entry) {
+                   return entry.recipient == participant;
+               }) |
+               std::views::transform([](const DirectedPrivateEvent& entry) -> const PrivateEvent& {
+                   return entry.event;
+               });
     }
 
     [[nodiscard]] std::span<const PublicEvent> publicEvents() const noexcept
@@ -94,22 +94,16 @@ private:
     std::vector<PublicEvent> public_events_;
 };
 
-template<typename T>
-concept EventSink = requires(
-    T& sink,
-    ParticipantId recipient,
-    const PrivateEvent& private_event,
-    const PublicEvent& public_event
-) {
+template <typename T>
+concept EventSink = requires(T& sink, ParticipantId recipient, const PrivateEvent& private_event,
+                             const PublicEvent& public_event) {
     { sink.publishPrivate(recipient, private_event) } -> std::same_as<void>;
     { sink.publishPublic(public_event) } -> std::same_as<void>;
 };
 
-template<EventSink Sink>
-class BasicEventPublisher {
+template <EventSink Sink> class BasicEventPublisher {
 public:
-    explicit BasicEventPublisher(Sink& sink) noexcept
-        : sink_{sink}
+    explicit BasicEventPublisher(Sink& sink) noexcept : sink_{sink}
     {
     }
 

@@ -17,20 +17,17 @@ namespace gojupa {
     std::abort();
 }
 
-template<typename Tag, std::unsigned_integral Repr>
-class TaggedId {
+template <typename Tag, std::unsigned_integral Repr> class TaggedId {
 public:
     using ValueType = Repr;
 
     TaggedId() = delete;
 
-    constexpr explicit TaggedId(Repr value) noexcept
-        : value_{value}
+    constexpr explicit TaggedId(Repr value) noexcept : value_{value}
     {
     }
 
-    template<std::floating_point T>
-    explicit TaggedId(T) = delete;
+    template <std::floating_point T> explicit TaggedId(T) = delete;
 
     [[nodiscard]] constexpr Repr value() const noexcept
     {
@@ -77,15 +74,13 @@ static_assert(!std::is_default_constructible_v<InstrumentId>);
 static_assert(!std::convertible_to<std::uint32_t, InstrumentId>);
 static_assert(!std::convertible_to<InstrumentId, std::uint32_t>);
 
-template<typename Id>
+template <typename Id>
 concept SixtyFourBitIdentifier =
     std::same_as<typename Id::ValueType, std::uint64_t> &&
-    std::constructible_from<Id, std::uint64_t> &&
-    !std::default_initializable<Id> &&
+    std::constructible_from<Id, std::uint64_t> && !std::default_initializable<Id> &&
     !std::convertible_to<std::uint64_t, Id>;
 
-template<SixtyFourBitIdentifier Id>
-class SequentialIdGenerator {
+template <SixtyFourBitIdentifier Id> class SequentialIdGenerator {
 public:
     SequentialIdGenerator() = default;
     SequentialIdGenerator(const SequentialIdGenerator&) = delete;
@@ -126,8 +121,7 @@ public:
         return Price{raw};
     }
 
-    template<std::floating_point T>
-    static constexpr Price fromRaw(T) = delete;
+    template <std::floating_point T> static constexpr Price fromRaw(T) = delete;
 
     [[nodiscard]] static constexpr Price fromWhole(std::int64_t whole) noexcept
     {
@@ -139,8 +133,7 @@ public:
         return Price{whole * scale};
     }
 
-    template<std::floating_point T>
-    static constexpr Price fromWhole(T) = delete;
+    template <std::floating_point T> static constexpr Price fromWhole(T) = delete;
 
     [[nodiscard]] constexpr std::int64_t raw() const noexcept
     {
@@ -150,8 +143,7 @@ public:
     constexpr auto operator<=>(const Price&) const noexcept = default;
 
 private:
-    constexpr explicit Price(std::int64_t raw) noexcept
-        : raw_{raw}
+    constexpr explicit Price(std::int64_t raw) noexcept : raw_{raw}
     {
     }
 
@@ -167,15 +159,13 @@ class Quantity {
 public:
     Quantity() = delete;
 
-    constexpr explicit Quantity(std::uint32_t value) noexcept
-        : value_{value}
+    constexpr explicit Quantity(std::uint32_t value) noexcept : value_{value}
     {
     }
 
     constexpr explicit Quantity(PositiveQuantity positive) noexcept;
 
-    template<std::floating_point T>
-    explicit Quantity(T) = delete;
+    template <std::floating_point T> explicit Quantity(T) = delete;
 
     [[nodiscard]] constexpr std::uint32_t value() const noexcept
     {
@@ -210,16 +200,14 @@ public:
     constexpr auto operator<=>(const PositiveQuantity&) const noexcept = default;
 
 private:
-    constexpr explicit PositiveQuantity(std::uint32_t value) noexcept
-        : value_{value}
+    constexpr explicit PositiveQuantity(std::uint32_t value) noexcept : value_{value}
     {
     }
 
     std::uint32_t value_;
 };
 
-constexpr Quantity::Quantity(PositiveQuantity positive) noexcept
-    : value_{positive.value()}
+constexpr Quantity::Quantity(PositiveQuantity positive) noexcept : value_{positive.value()}
 {
 }
 
@@ -254,13 +242,11 @@ class AggregateQuantity {
 public:
     AggregateQuantity() = delete;
 
-    constexpr explicit AggregateQuantity(std::uint64_t value) noexcept
-        : value_{value}
+    constexpr explicit AggregateQuantity(std::uint64_t value) noexcept : value_{value}
     {
     }
 
-    template<std::floating_point T>
-    explicit AggregateQuantity(T) = delete;
+    template <std::floating_point T> explicit AggregateQuantity(T) = delete;
 
     [[nodiscard]] constexpr std::uint64_t value() const noexcept
     {
@@ -276,10 +262,8 @@ private:
     std::uint64_t value_;
 };
 
-[[nodiscard]] constexpr AggregateQuantity operator+(
-    AggregateQuantity lhs,
-    PositiveQuantity rhs
-) noexcept
+[[nodiscard]] constexpr AggregateQuantity operator+(AggregateQuantity lhs,
+                                                    PositiveQuantity rhs) noexcept
 {
     const auto rhs_value = static_cast<std::uint64_t>(rhs.value());
     if (lhs.value() > std::numeric_limits<std::uint64_t>::max() - rhs_value) {
@@ -288,10 +272,8 @@ private:
     return AggregateQuantity{lhs.value() + rhs_value};
 }
 
-[[nodiscard]] constexpr AggregateQuantity operator-(
-    AggregateQuantity lhs,
-    PositiveQuantity rhs
-) noexcept
+[[nodiscard]] constexpr AggregateQuantity operator-(AggregateQuantity lhs,
+                                                    PositiveQuantity rhs) noexcept
 {
     const auto rhs_value = static_cast<std::uint64_t>(rhs.value());
     if (lhs.value() < rhs_value) {
@@ -342,16 +324,14 @@ struct Order {
 
 }  // namespace gojupa
 
-template<>
-struct std::hash<gojupa::OrderId> {
+template <> struct std::hash<gojupa::OrderId> {
     [[nodiscard]] std::size_t operator()(gojupa::OrderId id) const noexcept
     {
         return std::hash<gojupa::OrderId::ValueType>{}(id.value());
     }
 };
 
-template<>
-struct std::hash<gojupa::InstrumentId> {
+template <> struct std::hash<gojupa::InstrumentId> {
     [[nodiscard]] std::size_t operator()(gojupa::InstrumentId id) const noexcept
     {
         return std::hash<gojupa::InstrumentId::ValueType>{}(id.value());

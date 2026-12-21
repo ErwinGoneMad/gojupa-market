@@ -14,10 +14,9 @@ struct MatchExecution {
     Quantity resting_remaining_quantity;
 };
 
-template<typename R>
+template <typename R>
 concept ReadOnlyOrderRange =
-    std::ranges::input_range<R> &&
-    std::same_as<std::ranges::range_reference_t<R>, const Order&>;
+    std::ranges::input_range<R> && std::same_as<std::ranges::range_reference_t<R>, const Order&>;
 
 class PriceLevel {
 public:

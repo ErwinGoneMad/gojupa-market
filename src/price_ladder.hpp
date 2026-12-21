@@ -15,16 +15,10 @@ struct Execution {
     MatchExecution match;
 };
 
-template<typename T>
+template <typename T>
 concept PriceLadderLike =
     std::default_initializable<T> &&
-    requires(
-        T& ladder,
-        const T& observed,
-        Order order,
-        Price price,
-        PositiveQuantity quantity
-    ) {
+    requires(T& ladder, const T& observed, Order order, Price price, PositiveQuantity quantity) {
         { observed.lowestPrice() } noexcept -> std::same_as<std::optional<Price>>;
         { observed.highestPrice() } noexcept -> std::same_as<std::optional<Price>>;
         { observed.depthAt(price) } -> std::same_as<AggregateQuantity>;
@@ -78,23 +72,16 @@ public:
 
     [[nodiscard]] ReadOnlyOrderRange auto ordersAscending() const
     {
-        return levels_
-            | std::views::values
-            | std::views::transform([](const PriceLevel& level) {
-                return level.orders();
-            })
-            | std::views::join;
+        return levels_ | std::views::values |
+               std::views::transform([](const PriceLevel& level) { return level.orders(); }) |
+               std::views::join;
     }
 
     [[nodiscard]] ReadOnlyOrderRange auto ordersDescending() const
     {
-        return levels_
-            | std::views::reverse
-            | std::views::values
-            | std::views::transform([](const PriceLevel& level) {
-                return level.orders();
-            })
-            | std::views::join;
+        return levels_ | std::views::reverse | std::views::values |
+               std::views::transform([](const PriceLevel& level) { return level.orders(); }) |
+               std::views::join;
     }
 
 private:
