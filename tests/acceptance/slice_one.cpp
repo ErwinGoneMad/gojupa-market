@@ -94,6 +94,13 @@ TEST_F(SliceOne, zero_quantity_rejects_without_changing_the_book)
     EXPECT_TRUE(recorder_.publicEvents().empty());
     ASSERT_TRUE(after_.has_value());
     EXPECT_EQ(*after_, *before_);
+    EXPECT_TRUE(after_->bids.empty());
+    ASSERT_EQ(after_->asks.size(), 1u);
+    const auto& ask = after_->asks.front();
+    EXPECT_EQ(ask.id, *s1_);
+    EXPECT_EQ(ask.side, Side::sell);
+    EXPECT_EQ(ask.price, price);
+    EXPECT_EQ(Quantity{ask.quantity}, Quantity{5});
 }
 
 }  // namespace gojupa::test

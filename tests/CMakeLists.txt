@@ -2,6 +2,11 @@ add_executable(gojupa_tooling_smoke tooling_smoke.cpp)
 add_test(NAME gojupa.tooling.scenario_trace COMMAND gojupa_tooling_smoke)
 set_tests_properties(gojupa.tooling.scenario_trace PROPERTIES LABELS tooling)
 
+option(GOJUPA_BUILD_ACCEPTANCE_TESTS "Build the GoogleTest acceptance scenarios" ON)
+if(NOT GOJUPA_BUILD_ACCEPTANCE_TESTS)
+    return()
+endif()
+
 include(FetchContent)
 FetchContent_Declare(
     googletest

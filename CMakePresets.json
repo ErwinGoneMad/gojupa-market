@@ -16,6 +16,14 @@
       }
     },
     {
+      "name": "smoke",
+      "inherits": "dev",
+      "binaryDir": "${sourceDir}/build/smoke",
+      "cacheVariables": {
+        "GOJUPA_BUILD_ACCEPTANCE_TESTS": "OFF"
+      }
+    },
+    {
       "name": "sanitize",
       "inherits": "dev",
       "binaryDir": "${sourceDir}/build/sanitize",
@@ -27,7 +35,7 @@
   "buildPresets": [
     {
       "name": "smoke",
-      "configurePreset": "dev",
+      "configurePreset": "smoke",
       "targets": ["gojupa_tooling_smoke"]
     },
     {
@@ -42,7 +50,7 @@
   "testPresets": [
     {
       "name": "smoke",
-      "configurePreset": "dev",
+      "configurePreset": "smoke",
       "output": {
         "outputOnFailure": true
       },
@@ -87,7 +95,7 @@
       "steps": [
         {
           "type": "configure",
-          "name": "dev"
+          "name": "smoke"
         },
         {
           "type": "build",
