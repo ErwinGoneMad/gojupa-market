@@ -4,12 +4,12 @@ Run from the market repository root. Use CMake 3.25 or newer, Make and a C++23-c
 
 ## Reproduce the foundation checks
 
-First check the [revision map](../slice-one-status.md#what-exists). At the December checkpoint, main contains the tooling smoke test. S1-01 adds the acceptance sources. S1-02 adds the implementation and foundation test. Use a checkout containing S1-02 for the commands below.
+Run from a fresh worktree based on main after [PR #6](https://github.com/ErwinGoneMad/gojupa-market/pull/6). Record the actual base and compare the fixture and acceptance source with S1-01 before and after the task. The diff should be empty. Check Git status for untracked files. Use the offline instructions below first if dependency downloads are unavailable.
 
 ```sh
 git status -sb
-git log -1 --oneline
-git diff --exit-code 5d42567 -- tests/acceptance tests/support/slice_one_fixture.hpp
+git rev-parse HEAD
+git diff --exit-code 5d4256786222e2c62def3df747475bbd3fce9ee9 -- tests/acceptance tests/support/slice_one_fixture.hpp
 cmake --workflow --preset smoke
 cmake --preset dev
 cmake --build --preset dev
@@ -19,7 +19,7 @@ ctest --preset acceptance
 cmake --workflow --preset sanitize
 ```
 
-Run the acceptance and sanitizer commands independently. Inspect new files in Git status as well as the tracked diff.
+Run the acceptance and sanitizer commands independently so a failing acceptance run cannot skip the sanitizer build. For offline verification, a full Git history through S1-01 is also needed for the comparison.
 
 | Check | Interpretation |
 | --- | --- |
@@ -37,7 +37,7 @@ cmake --preset sanitize -DFETCHCONTENT_SOURCE_DIR_GOOGLETEST=/path/to/googletest
 
 ## Clang and Cursor
 
-Use a worktree containing [the Clang tooling from PR #4](https://github.com/ErwinGoneMad/gojupa-market/pull/4). The original S1-02 revision predates this tooling on its branch. To navigate the foundation with these commands, the worktree must include both sets of changes. On macOS, install LLVM once with `brew install llvm`. Use Node.js for the Cursor launcher and Python 3 for batch analysis.
+Main includes [the Clang tooling from PR #4](https://github.com/ErwinGoneMad/gojupa-market/pull/4). Use the same worktree in T3 and Cursor. On macOS, install LLVM once with `brew install llvm`. Use Node.js for the Cursor launcher and Python 3 for batch analysis.
 
 ```sh
 bash tools/clang cursor
@@ -50,7 +50,7 @@ This configures the C++23 dev preset, checks the LLVM tools, installs the LLVM c
 - **Analyze.** `bash tools/clang tidy` runs [selected checks](../../.clang-tidy) on project translation units from that database. It processes headers through their consumers and skips dependency targets. Warnings are advisory. Resolve build errors first.
 - **Review style.** `bash tools/clang format-check` checks tracked and new C++ files under `src/` and `tests/` against [the formatter rules](../../.clang-format). It reports differences without rewriting files. Keep frozen tests unchanged. Review unrelated style differences separately.
 
-These checks are manual and independent of behavior and sanitizer results. The [launcher](../../tools/clang) uses the existing CMake compiler selection. The generated workspace points at Homebrew LLVM when installed. If Cursor's shell command is unavailable, install it from the command palette.
+Compare warnings and paths with the [reviewed baseline](../slice-one-status.md#clang-review). Report new diagnostics separately. The [launcher](../../tools/clang) uses the existing CMake compiler selection. The generated workspace points at Homebrew LLVM when installed. If Cursor's shell command is unavailable, install it from the command palette.
 
 ## Approved test harness
 
