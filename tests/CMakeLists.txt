@@ -33,3 +33,9 @@ target_link_libraries(gojupa_acceptance PRIVATE gojupa_exchange GTest::gtest_mai
 include(GoogleTest)
 gtest_add_tests(TARGET gojupa_acceptance TEST_LIST acceptance_tests)
 set_tests_properties(${acceptance_tests} PROPERTIES LABELS acceptance)
+
+add_executable(gojupa_exchange_component unit/exchange_component.cpp)
+target_include_directories(gojupa_exchange_component PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(gojupa_exchange_component PRIVATE gojupa_exchange GTest::gtest_main)
+gtest_add_tests(TARGET gojupa_exchange_component TEST_LIST component_tests)
+set_tests_properties(${component_tests} PROPERTIES LABELS component)
