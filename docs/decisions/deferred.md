@@ -52,8 +52,7 @@ D108 · The [initial acceptance fixture](../specifications/slice-one-fixture.md)
 
 | Priority | Candidate checks |
 | --- | --- |
-| High · Validation | Unknown instrument and zero quantity on an unknown instrument, including precedence |
-| High · Matching | Exact full fill, multiple FIFO orders at one price, multiple prices, incoming remainder and non-crossing submission |
+| High · Matching | Explicit non-crossing submission against an occupied opposite side |
 | High · Lifecycle | Route cleanup, reused result isolation and reentrant submission |
 | High · Arithmetic | Quantity and aggregate boundaries, exact exhaustion and unsafe arithmetic |
 | Medium · Identity | Order and match ID exhaustion |

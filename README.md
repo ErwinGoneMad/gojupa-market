@@ -61,7 +61,7 @@ The [price ladder](src/price_ladder.hpp) stores prices in a sorted map. Each lev
 | Partially fill the oldest order | `O(1)` | Reduce the front quantity and the level total |
 | Read depth at a given price | `O(log P)` | Find the level among P occupied prices on that side |
 
-One order can trigger many executions. The [cost analysis](docs/architecture/operation-costs.md#one-order) follows the work through matching and event delivery. Latency and throughput measurements are [planned](docs/architecture/operation-costs.md#benchmark-design).
+One order can trigger many executions. The [cost analysis](docs/architecture/operation-costs.md#one-order) follows the work through matching and event delivery. [Slice 1 passed its correctness review](docs/slice-one-status.md). The [benchmark plan](docs/specifications/benchmark-baseline.md) defines how we will measure latency, throughput and allocations.
 
 ---
 
