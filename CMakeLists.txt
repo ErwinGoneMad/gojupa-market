@@ -18,3 +18,8 @@ include(CTest)
 if(BUILD_TESTING)
     add_subdirectory(tests)
 endif()
+
+option(GOJUPA_BUILD_BENCHMARKS "Build opt-in B1 benchmark targets" OFF)
+if(GOJUPA_BUILD_BENCHMARKS)
+    add_subdirectory(benchmarks)
+endif()

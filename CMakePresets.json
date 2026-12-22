@@ -31,6 +31,17 @@
       "cacheVariables": {
         "GOJUPA_ENABLE_SANITIZERS": "ON"
       }
+    },
+    {
+      "name": "bench-release",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build/bench-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "BUILD_TESTING": "OFF",
+        "GOJUPA_BUILD_BENCHMARKS": "ON"
+      }
     }
   ],
   "buildPresets": [
@@ -46,6 +57,10 @@
     {
       "name": "sanitize",
       "configurePreset": "sanitize"
+    },
+    {
+      "name": "bench-release",
+      "configurePreset": "bench-release"
     }
   ],
   "testPresets": [
