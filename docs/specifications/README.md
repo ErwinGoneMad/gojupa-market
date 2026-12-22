@@ -1,6 +1,6 @@
 # Specifications
 
-See the [implementation checkpoint](../slice-one-status.md) for what runs today. The original acceptance document freezes behavior. The later domain and component contracts settle the C++ interfaces left open at call 3.
+The original acceptance document freezes behavior. The later domain and component contracts settle the C++ interfaces left open at call 3.
 
 Each substantial module gets a contract, invariants, examples, and acceptance criteria. Keep benchmark workload definitions separate from correctness assertions.
 

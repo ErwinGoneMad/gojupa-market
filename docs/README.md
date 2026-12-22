@@ -3,7 +3,7 @@
 
 ## Start with a question
 
-- **What runs today?** [Slice 1 status, code walkthrough, and test evidence](slice-one-status.md)
+- **What runs today?** [Run the exchange acceptance tests](../README.md#try-it)
 - **What must not break?** [Frozen acceptance scenarios](specifications/first-slice-acceptance.md)
 
 ## Reference

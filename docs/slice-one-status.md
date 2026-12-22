@@ -1,5 +1,7 @@
 # Slice 1 · Implementation status
 
+> Temporary internal handoff. Retire this checkpoint once the team has moved on from Slice 1.
+
 **22 December 2026 · S1-03 merged in [PR #8](https://github.com/ErwinGoneMad/gojupa-market/pull/8).** The in-process C++23 exchange passes both [frozen scenarios](specifications/first-slice-acceptance.md). A scripted caller submits a limit order through the public API. The recorder owns the resulting events. Network clients, cancellation and benchmarking remain [deferred](decisions/deferred.md).
 
 

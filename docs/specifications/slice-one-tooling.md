@@ -26,7 +26,7 @@ Run the acceptance and sanitizer commands independently so a failing acceptance 
 | --- | --- |
 | Smoke | The scenario printer works. It exercises no market behavior. |
 | Foundation | The public API registers the instrument and rests the seed. A snapshot taken before submission remains empty. |
-| Acceptance | Expect exactly two cases. At S1-02 both fail after setup at [the buyer event assertions](../slice-one-status.md#evidence-before-matching). An empty suite, a compilation error or a failed seed cannot establish red. At S1-03 both pass unchanged. The full dev run must also include tooling and foundation. |
+| Acceptance | Expect exactly two cases. At S1-02 both fail after setup at the buyer event assertions in [both cases](../../tests/acceptance/slice_one.cpp). An empty suite, a compilation error or a failed seed cannot establish red. At S1-03 both pass unchanged. The full dev run must also include tooling and foundation. |
 | Sanitize | Runs registered tests with ASan and UBSan. A failed assertion also produces a nonzero exit. Inspect sanitizer diagnostics separately. |
 
 
@@ -52,7 +52,7 @@ This configures the C++23 dev preset, checks the LLVM tools, installs the LLVM c
 - **Analyze.** `bash tools/clang tidy` runs [selected checks](../../.clang-tidy) on project translation units from that database. It processes headers through their consumers and skips dependency targets. Warnings are advisory. Resolve build errors first.
 - **Review style.** `bash tools/clang format-check` checks tracked and new C++ files under `src/` and `tests/` against [the formatter rules](../../.clang-format). It reports differences without rewriting files. Keep frozen tests unchanged. Review unrelated style differences separately.
 
-Compare warnings and paths with the [reviewed baseline](../slice-one-status.md#clang-review). Report new diagnostics separately. The [launcher](../../tools/clang) uses the existing CMake compiler selection. The generated workspace points at Homebrew LLVM when installed. If Cursor's shell command is unavailable, install it from the command palette.
+Compare warnings and paths with the reviewed baseline at `df825ac`. Report new diagnostics separately. The [launcher](../../tools/clang) uses the existing CMake compiler selection. The generated workspace points at Homebrew LLVM when installed. If Cursor's shell command is unavailable, install it from the command palette.
 
 ## Approved test harness
 

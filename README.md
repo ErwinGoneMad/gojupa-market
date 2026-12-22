@@ -23,10 +23,27 @@ cmake --workflow --preset acceptance
 
 The two tests cover the trade above and a zero-quantity order that must leave the book unchanged. See [setup and offline build notes](docs/specifications/slice-one-tooling.md#reproduce-the-foundation-checks).
 
-## Go deeper
+## I · Architecture
 
-- [Follow an order through the C++ code](docs/slice-one-status.md#read-the-code-in-order)
-- [See the same tests fail before matching and pass unchanged after](docs/slice-one-status.md#evidence-before-matching)
-- [Browse the docs](docs/README.md) · [Client repository](https://github.com/ErwinGoneMad/gojupa-clients)
+The [exchange](src/exchange.hpp) knows who submitted each order. The [order book](src/order_book.hpp) knows which order trades next. It takes the lowest ask for a buy or the highest bid for a sell, then fills the oldest order at that price.
 
-**Scope:** In-process matching and reporting are implemented. The network client and latency benchmarks are deferred. The project uses AI for bounded implementation and independent review; the owner sets the design and approves the tests.
+In the opening trade, the sell keeps its place at the front of the [queue](src/price_level.hpp). The book returns one execution. The exchange uses it to send each participant a private fill and publish an anonymous trade, then reads the final depth from the book.
+
+## II · Correctness
+
+A public depth of 3 could also come from replacing the original sell with a new one. That would lose its priority. The [acceptance tests](tests/acceptance/slice_one.cpp) check the order ID inside the book as well as what each participant sees.
+
+- **Buy 2 at 100.** Both fills share a match ID. The public feed shows a trade of 2 and an ask depth of 3. The original sell is the only order left.
+- **Buy 0 at 100.** The buyer receives one private rejection. The seller and public feed receive nothing. The book snapshot stays identical.
+
+## III · Efficiency
+
+The [price ladder](src/price_ladder.hpp) stores occupied prices in a sorted map. Each price level maintains its total quantity as orders fill. With 100 orders queued at the same price, reporting depth still takes one lookup and one read.
+
+For **P** occupied prices on a side, selecting the best price and reducing the front order each take **O(1)**. Looking up the final depth by price takes **O(log P)**. An incoming order can fill against many resting orders, so its total cost also depends on how many executions it produces.
+
+The [operation counts and benchmark design](docs/architecture/operation-costs.md) cover matching, routing, and event recording. Latency and throughput measurements are still pending.
+
+---
+
+Gojupa currently runs in-process. The [network client](https://github.com/ErwinGoneMad/gojupa-clients) is planned. The project uses AI for bounded implementation and independent review. The owner sets the design and approves the tests.
