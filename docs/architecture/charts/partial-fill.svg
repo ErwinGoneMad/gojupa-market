@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="164" viewBox="0 0 840 164" role="img" aria-labelledby="title description">
+  <title id="title">Partial fill at price 100</title>
+  <desc id="description">Sell order S1 starts with five units. Two trade with the buyer. Three remain on S1 at the same price.</desc>
+  <rect width="840" height="164" rx="14" fill="#10262f"/>
+  <g font-family="Helvetica, Arial, sans-serif">
+    <g fill="#b9cdd2" font-size="15" font-weight="bold" letter-spacing="2">
+      <text x="34" y="39">RESTING SELL</text>
+      <text x="320" y="39">TRADE</text>
+      <text x="606" y="39">SAME SELL</text>
+    </g>
+    <g fill="#f3faf9" font-size="28" font-weight="bold">
+      <text x="34" y="84">S1 · 5 @ 100</text>
+      <text x="320" y="84" fill="#ffc586">2 @ 100</text>
+      <text x="606" y="84">S1 · 3 @ 100</text>
+    </g>
+    <path d="M229 73h55m-9-9 9 9-9 9M515 73h55m-9-9 9 9-9 9" fill="none" stroke="#7999a2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <defs>
+    <g id="pair">
+      <rect width="30" height="18" rx="4"/>
+      <rect x="36" width="30" height="18" rx="4"/>
+    </g>
+    <g id="three">
+      <use href="#pair"/>
+      <rect x="72" width="30" height="18" rx="4"/>
+    </g>
+  </defs>
+  <g fill="#69dfc8">
+    <use href="#pair" x="34" y="111"/>
+    <use href="#three" x="106" y="111"/>
+    <use href="#pair" x="320" y="111" fill="#ffc586"/>
+    <use href="#three" x="606" y="111"/>
+  </g>
+</svg>

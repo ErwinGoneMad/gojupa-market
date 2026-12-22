@@ -1,8 +1,13 @@
-# Gojupa
+<h1 align="center">Gojupa</h1>
 
-A C++23 exchange simulator built to study low-latency design without trading correctness for speed. It runs in-process: a scripted client submits limit orders, the book matches them by price and arrival order, and the exchange reports the results.
+<p align="center">A C++23 exchange simulator for studying price–time priority and low-latency design.</p>
 
-**One trade.** A buy of 2 at 100 meets a resting sell of 5. Buyer and seller get private fills; the original sell stays on the book with 3. Everyone else sees the anonymous trade and updated depth.
+<p align="center">
+  <a href="#try-it">Try it</a> ·
+  <a href="#i--architecture">I · Architecture</a> ·
+  <a href="#ii--correctness">II · Correctness</a> ·
+  <a href="#iii--efficiency">III · Efficiency</a>
+</p>
 
 ```mermaid
 flowchart LR
@@ -13,37 +18,56 @@ flowchart LR
     Exchange --> Public["Anonymous trade and depth"]
 ```
 
+A scripted client buys **2 units at 100** from a resting sell of **5**. Each participant gets a private fill. The public feed shows the trade and the **3 units left** at that price.
+
 ## Try it
 
-From the repository root, with CMake 3.25+, Make, and a C++23 toolchain:
+Run both acceptance tests from the repository root with CMake 3.25+, Make, and a C++23 toolchain.
 
 ```sh
 cmake --workflow --preset acceptance
 ```
 
-The two tests cover the trade above and a zero-quantity order that must leave the book unchanged. See [setup and offline build notes](docs/specifications/slice-one-tooling.md#reproduce-the-foundation-checks).
+[Setup and offline builds](docs/specifications/slice-one-tooling.md#reproduce-the-foundation-checks) · [Acceptance tests](tests/acceptance/slice_one.cpp)
 
 ## I · Architecture
 
-The [exchange](src/exchange.hpp) knows who submitted each order. The [order book](src/order_book.hpp) knows which order trades next. It takes the lowest ask for a buy or the highest bid for a sell, then fills the oldest order at that price.
+![Sell order S1 starts with 5 units at 100. Two trade at 100 and 3 remain on S1.](docs/architecture/charts/partial-fill.svg)
 
-In the opening trade, the sell keeps its place at the front of the [queue](src/price_level.hpp). The book returns one execution. The exchange uses it to send each participant a private fill and publish an anonymous trade, then reads the final depth from the book.
+1. **Validate.** The [exchange](src/exchange.hpp) checks the instrument and quantity before assigning an order ID.
+2. **Match.** The [order book](src/order_book.hpp) selects the lowest ask for a buy or the highest bid for a sell. At that price, the [oldest order](src/price_level.hpp) trades first.
+3. **Report.** The exchange routes the two private fills, publishes one anonymous trade, then reads the final depth from the book.
 
 ## II · Correctness
 
-A public depth of 3 could also come from replacing the original sell with a new one. That would lose its priority. The [acceptance tests](tests/acceptance/slice_one.cpp) check the order ID inside the book as well as what each participant sees.
+**Did the original sell keep its place?** Public depth alone can’t tell us. A replacement order for 3 would look identical on the feed. The tests inspect the resting order’s ID as well as the events each participant receives.
 
-- **Buy 2 at 100.** Both fills share a match ID. The public feed shows a trade of 2 and an ask depth of 3. The original sell is the only order left.
-- **Buy 0 at 100.** The buyer receives one private rejection. The seller and public feed receive nothing. The book snapshot stays identical.
+| What we check | Buy 2 at 100 | Buy 0 at 100 |
+| --- | --- | --- |
+| Buyer | Fill for 2 | One private rejection |
+| Seller | Fill with the same match ID | No event |
+| Public feed | Trade of 2, ask depth of 3 | No event |
+| Order book | Only S1 remains, with 3 | Identical to the starting snapshot |
+
+[Read the two scenarios](docs/specifications/first-slice-acceptance.md) · [Inspect the test fixture](tests/support/slice_one_fixture.hpp)
 
 ## III · Efficiency
 
-The [price ladder](src/price_ladder.hpp) stores occupied prices in a sorted map. Each price level maintains its total quantity as orders fill. With 100 orders queued at the same price, reporting depth still takes one lookup and one read.
+The [price ladder](src/price_ladder.hpp) stores prices in a sorted map. Each level keeps a running total, so reporting depth takes one lookup whether the queue holds one order or a hundred.
 
-For **P** occupied prices on a side, selecting the best price and reducing the front order each take **O(1)**. Looking up the final depth by price takes **O(log P)**. An incoming order can fill against many resting orders, so its total cost also depends on how many executions it produces.
+| Operation | Cost | How it works |
+| --- | --- | --- |
+| Select the best price | `O(1)` | Read either end of the map |
+| Partially fill the oldest order | `O(1)` | Reduce the front quantity and the level total |
+| Read depth at a given price | `O(log P)` | Find the level among P occupied prices on that side |
 
-The [operation counts and benchmark design](docs/architecture/operation-costs.md) cover matching, routing, and event recording. Latency and throughput measurements are still pending.
+One order can trigger many executions. The [cost analysis](docs/architecture/operation-costs.md#one-order) follows the work through matching and event delivery. Latency and throughput measurements are [planned](docs/architecture/operation-costs.md#benchmark-design).
 
 ---
 
-Gojupa currently runs in-process. The [network client](https://github.com/ErwinGoneMad/gojupa-clients) is planned. The project uses AI for bounded implementation and independent review. The owner sets the design and approves the tests.
+<details>
+<summary>Project scope and development</summary>
+
+Gojupa runs in-process. The [network client](https://github.com/ErwinGoneMad/gojupa-clients) is planned. The owner sets the design and approves the tests. AI assists with bounded implementation tasks and independent review.
+
+</details>
