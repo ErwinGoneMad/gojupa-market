@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import bisect
-import csv
 import json
 import math
 import re
@@ -13,6 +12,7 @@ import statistics
 import subprocess
 import sys
 import tempfile
+from array import array
 from pathlib import Path
 from typing import Any
 
@@ -72,21 +72,48 @@ def check_offline_safety(html_text: str, svg_text: str) -> list[str]:
     return errors
 
 
-def _load_raw_samples(csv_path: Path) -> dict[tuple[str, str], tuple[int, list[tuple[int, int]]]]:
-    out: dict[tuple[str, str], tuple[int, list[tuple[int, int]]]] = {}
-    with csv_path.open("r", encoding="utf-8", newline="") as fh:
-        reader = csv.DictReader(fh)
-        for row in reader:
-            cid = row["cell_id"].strip()
-            mode = row["mode"].strip()
-            bsize = int(row["batch_size"])
-            sidx = int(row["sample_idx"])
-            ns = int(row["elapsed_ns"])
+def _load_raw_samples(csv_path: Path) -> tuple[dict[tuple[str, str], tuple[int, array]], list[str]]:
+    """Stream raw CSV into compact `array('q')` buffers and verify contiguous 0..N-1 indices."""
+    out: dict[tuple[str, str], tuple[int, array]] = {}
+    errors: list[str] = []
+    bad_keys: set[tuple[str, str]] = set()
+    with csv_path.open("r", encoding="utf-8", buffering=1024 * 1024) as fh:
+        _header = fh.readline()
+        last_key: tuple[str, str] | None = None
+        last_arr: array | None = None
+        for raw_line in fh:
+            if not raw_line or raw_line == "\n" or raw_line == "\r\n":
+                continue
+            parts = raw_line.rstrip("\r\n").split(",")
+            cid = parts[1].strip()
+            mode = parts[2].strip()
+            bsize = int(parts[3])
+            sidx = int(parts[4])
+            ns = int(parts[5])
             key = (cid, mode)
-            if key not in out:
-                out[key] = (bsize, [])
-            out[key][1].append((sidx, ns))
-    return out
+            if key == last_key and last_arr is not None:
+                if sidx != len(last_arr) and key not in bad_keys:
+                    bad_keys.add(key)
+                    errors.append(
+                        f"{csv_path.name} non-contiguous or duplicate sample_idx for {cid} ({mode})"
+                    )
+                last_arr.append(ns)
+            else:
+                entry = out.get(key)
+                if entry is None:
+                    arr = array("q")
+                    out[key] = (bsize, arr)
+                else:
+                    arr = entry[1]
+                if sidx != len(arr) and key not in bad_keys:
+                    bad_keys.add(key)
+                    errors.append(
+                        f"{csv_path.name} non-contiguous or duplicate sample_idx for {cid} ({mode})"
+                    )
+                arr.append(ns)
+                last_key = key
+                last_arr = arr
+    return out, errors
 
 
 def verify_run_dir(run_dir: Path, regen_dir: Path | None = None) -> list[str]:
@@ -147,42 +174,52 @@ def verify_run_dir(run_dir: Path, regen_dir: Path | None = None) -> list[str]:
                 if orig.read_bytes() != regen.read_bytes():
                     errors.append(f"Regenerated {fname} differs byte-for-byte from {orig}")
 
-    # 4. Load raw run data independently and check CSV contiguity + meta parity.
+    # 4. Load all run meta.json first (tiny), then stream raw CSV one run at a time.
     completeness = manifest.get("completeness", "partial")
     run_ids: list[str] = manifest["timed_run_ids"]
     raw_metas: dict[str, dict[str, Any]] = {}
-    raw_csv: dict[str, dict[tuple[str, str], tuple[int, list[tuple[int, int]]]]] = {}
     for rid in run_ids:
         meta_path = run_dir / "runs" / f"{rid}.meta.json"
-        csv_path = run_dir / "runs" / f"{rid}.samples.csv"
         if not meta_path.is_file():
             errors.append(f"Missing required {meta_path}")
             continue
+        raw_metas[rid] = json.loads(meta_path.read_text(encoding="utf-8"))
+
+    if not raw_metas:
+        errors.append("No timed run metadata loaded")
+        return errors
+
+    max_res_ns = max(float(m["clock_resolution_ns"]) for m in raw_metas.values())
+    cells = embedded.get("cells", {})
+
+    # Track compact per-cell scalars across runs for the cross-run resolution gate check.
+    cell_single_p50s: dict[str, list[float]] = {}
+    cell_zero_fracs: dict[str, list[float]] = {}
+    cell_has_single: set[str] = set()
+
+    # 5. Stream one run at a time to verify CSV contiguity, meta parity, per-run percentiles,
+    #    CCDF, time-order, batch_mean, and sustained metrics with bounded memory.
+    for rid in run_ids:
+        if rid not in raw_metas:
+            continue
+        meta = raw_metas[rid]
+        csv_path = run_dir / "runs" / f"{rid}.samples.csv"
         if not csv_path.is_file():
             errors.append(f"Missing required {csv_path}")
             continue
-        meta = json.loads(meta_path.read_text(encoding="utf-8"))
-        csv_data = _load_raw_samples(csv_path)
-        raw_metas[rid] = meta
-        raw_csv[rid] = csv_data
-
-        for (cid, mode), (_bs, pairs) in csv_data.items():
-            indices = [idx for idx, _ns in pairs]
-            if len(set(indices)) != len(indices) or indices != list(range(len(indices))):
-                errors.append(
-                    f"{rid}.samples.csv non-contiguous or duplicate sample_idx for {cid} ({mode})"
-                )
+        csv_data, csv_errs = _load_raw_samples(csv_path)
+        errors.extend(csv_errs)
 
         meta_cells = {c["cell_id"]: c for c in meta.get("cells", []) if "cell_id" in c}
         for cid, cmeta in meta_cells.items():
             pmode = cmeta.get("measurement_mode")
             exp_n = cmeta.get("sample_count")
             if pmode and (cid, pmode) in csv_data:
-                _, pairs = csv_data[(cid, pmode)]
-                if exp_n is not None and len(pairs) != int(exp_n):
+                _, arr = csv_data[(cid, pmode)]
+                if exp_n is not None and len(arr) != int(exp_n):
                     errors.append(
                         f"{rid}.samples.csv count mismatch for {cid} ({pmode}): "
-                        f"{len(pairs)} != meta sample_count {exp_n}"
+                        f"{len(arr)} != meta sample_count {exp_n}"
                     )
             elif completeness == "complete" and pmode:
                 errors.append(f"{rid}.samples.csv missing primary {pmode} series for {cid}")
@@ -192,54 +229,29 @@ def verify_run_dir(run_dir: Path, regen_dir: Path | None = None) -> list[str]:
                 if (cid, "batched_mean") not in csv_data:
                     errors.append(f"{rid}.samples.csv missing companion batched_mean for {cid}")
                 elif comp_n is not None and int(comp_n) > 0:
-                    _, cpairs = csv_data[(cid, "batched_mean")]
-                    if len(cpairs) != int(comp_n):
+                    _, carr = csv_data[(cid, "batched_mean")]
+                    if len(carr) != int(comp_n):
                         errors.append(
                             f"{rid}.samples.csv companion count mismatch for {cid}: "
-                            f"{len(cpairs)} != meta companion_sample_count {comp_n}"
+                            f"{len(carr)} != meta companion_sample_count {comp_n}"
                         )
 
-    if not raw_metas:
-        errors.append("No timed run metadata loaded")
-        return errors
-
-    max_res_ns = max(float(m["clock_resolution_ns"]) for m in raw_metas.values())
-    cells = embedded.get("cells", {})
-
-    # 5. Verify EVERY cell's per-run metrics, CCDF, time-order, and cross-run summaries.
-    for cid, cell in cells.items():
-        if cell.get("missing"):
-            continue
-        present_runs = [rid for rid in run_ids if rid in cell.get("per_run", {})]
-        # Independent resolution check.
-        single_p50s: list[float] = []
-        zero_fracs: list[float] = []
-        has_single = False
-        for rid in present_runs:
-            if (cid, "single_op") in raw_csv[rid]:
-                has_single = True
-                _, pairs = raw_csv[rid][(cid, "single_op")]
-                vals = sorted(v for _, v in pairs)
-                zero_fracs.append(sum(1 for v in vals if v == 0) / len(vals) if vals else 0.0)
-                if len(vals) >= TAIL_MIN["p50"]:
-                    single_p50s.append(float(_indep_percentile(vals, 0.5)))
-
-        exp_res_lim = False
-        if has_single and single_p50s:
-            med_p50 = float(statistics.median(single_p50s))
-            if med_p50 < 5.0 * max_res_ns or max(zero_fracs) > 0.01:
-                exp_res_lim = True
-        if cell["resolution_limited"] != exp_res_lim:
-            errors.append(
-                f"{cid}: resolution_limited={cell['resolution_limited']} != expected {exp_res_lim}"
-            )
-
-        for rid in present_runs:
+        for cid, cell in cells.items():
+            if cell.get("missing") or rid not in cell.get("per_run", {}):
+                continue
             r_rep = cell["per_run"][rid]
-            if (cid, "single_op") in raw_csv[rid]:
-                _, pairs = raw_csv[rid][(cid, "single_op")]
-                vals = sorted(v for _, v in pairs)
+            rep_res_lim = bool(cell["resolution_limited"])
+
+            if (cid, "single_op") in csv_data:
+                cell_has_single.add(cid)
+                _, arr = csv_data[(cid, "single_op")]
+                vals = sorted(arr)
                 n = len(vals)
+                zero_cnt = bisect.bisect_right(vals, 0)
+                cell_zero_fracs.setdefault(cid, []).append(zero_cnt / n if n else 0.0)
+                if n >= TAIL_MIN["p50"]:
+                    cell_single_p50s.setdefault(cid, []).append(float(_indep_percentile(vals, 0.5)))
+
                 pct = r_rep["percentiles"]
                 if pct["n"] != n:
                     errors.append(f"{cid}/{rid}: n={pct['n']} != {n}")
@@ -248,7 +260,7 @@ def verify_run_dir(run_dir: Path, regen_dir: Path | None = None) -> list[str]:
                 if not _approx_eq(pct["raw_max"], vals[-1]):
                     errors.append(f"{cid}/{rid}: raw_max={pct['raw_max']} != {vals[-1]}")
                 for pk, prob in TAIL_P.items():
-                    if exp_res_lim or n < TAIL_MIN[pk]:
+                    if rep_res_lim or n < TAIL_MIN[pk]:
                         if pct[pk] is not None:
                             errors.append(f"{cid}/{rid}: {pk} should be suppressed (None)")
                         if pk not in pct.get("suppressed", {}):
@@ -258,7 +270,6 @@ def verify_run_dir(run_dir: Path, regen_dir: Path | None = None) -> list[str]:
                         if not _approx_eq(pct[pk], exp_v):
                             errors.append(f"{cid}/{rid}: {pk}={pct[pk]} != {exp_v}")
 
-                # Check CCDF exact exceedance counts.
                 ccdf = r_rep.get("ccdf")
                 if ccdf:
                     if ccdf["n"] != n:
@@ -273,15 +284,13 @@ def verify_run_dir(run_dir: Path, regen_dir: Path | None = None) -> list[str]:
                             )
                             break
 
-                # Check unsmoothed time-order points exist verbatim in raw CSV & retain raw_max.
                 to = r_rep.get("time_order")
                 if to:
-                    raw_map = {idx: ns for idx, ns in pairs}
                     tpts = to["pts"]
                     seen_max = False
                     for i in range(0, len(tpts), 2):
                         sidx, ns = tpts[i], tpts[i + 1]
-                        if raw_map.get(sidx) != ns:
+                        if sidx < 0 or sidx >= n or arr[sidx] != ns:
                             errors.append(
                                 f"{cid}/{rid}: time_order ({sidx}, {ns}) not found verbatim in CSV"
                             )
@@ -291,23 +300,38 @@ def verify_run_dir(run_dir: Path, regen_dir: Path | None = None) -> list[str]:
                     if not seen_max:
                         errors.append(f"{cid}/{rid}: time_order missing raw_max={vals[-1]}")
 
-            if (cid, "batched_mean") in raw_csv[rid]:
-                bsize, pairs = raw_csv[rid][(cid, "batched_mean")]
-                exp_mean = sum(ns / bsize for _, ns in pairs) / len(pairs)
+            if (cid, "batched_mean") in csv_data:
+                bsize, arr = csv_data[(cid, "batched_mean")]
+                exp_mean = sum(ns / bsize for ns in arr) / len(arr)
                 got_mean = r_rep["batch_mean"]["mean_ns_per_op"]
                 if not _approx_eq(got_mean, exp_mean, tol=0.01):
                     errors.append(f"{cid}/{rid}: batch_mean={got_mean} != {exp_mean:.3f}")
 
-            if (cid, "sustained") in raw_csv[rid]:
-                cpb, pairs = raw_csv[rid][(cid, "sustained")]
-                total_elapsed = sum(ns for _, ns in pairs)
-                total_cycles = cpb * len(pairs)
+            if (cid, "sustained") in csv_data:
+                cpb, arr = csv_data[(cid, "sustained")]
+                total_elapsed = sum(arr)
+                total_cycles = cpb * len(arr)
                 exp_subs = (total_cycles * 66) / (total_elapsed / 1e9) if total_elapsed > 0 else 0.0
                 got_subs = r_rep["sustained"]["submissions_per_sec"]
                 if not _approx_eq(got_subs, exp_subs, tol=1.0):
                     errors.append(f"{cid}/{rid}: sustained subs/s={got_subs} != {exp_subs:.1f}")
+        del csv_data
 
-        # Verify cross-run medians match per-run values (never pooled).
+    # 5b. Verify independent cross-run resolution gate and cross-run medians (never pooled).
+    for cid, cell in cells.items():
+        if cell.get("missing"):
+            continue
+        present_runs = [rid for rid in run_ids if rid in cell.get("per_run", {})]
+        exp_res_lim = False
+        if cid in cell_has_single and cell_single_p50s.get(cid):
+            med_p50 = float(statistics.median(cell_single_p50s[cid]))
+            if med_p50 < 5.0 * max_res_ns or max(cell_zero_fracs.get(cid, [0.0])) > 0.01:
+                exp_res_lim = True
+        if cell["resolution_limited"] != exp_res_lim:
+            errors.append(
+                f"{cid}: resolution_limited={cell['resolution_limited']} != expected {exp_res_lim}"
+            )
+
         for pk in ("p50", "p95", "p99", "p99_9", "raw_min", "raw_max"):
             per_vals = [
                 float(cell["per_run"][rid]["percentiles"][pk])

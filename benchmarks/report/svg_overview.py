@@ -256,12 +256,16 @@ def render_overview_svg(summary: dict[str, Any]) -> str:
     stats_c = summary.get("stats_contract", {})
     res_ns = stats_c.get("max_clock_resolution_ns", 0)
     cfg = manifest.get("config", {})
-    sample_desc = f"{cfg.get('samples', 'var')} samples/cell"
+    if cfg.get("sweep_samples") and cfg.get("sweep_samples") != cfg.get("samples"):
+        sample_desc = f"{cfg.get('samples', 'var')} / {cfg.get('sweep_samples')} sweep samples"
+    else:
+        sample_desc = f"{cfg.get('samples', 'var')} samples/cell"
 
     cpu = str(host.get("cpu_brand") or host.get("machine") or "unknown CPU")
     os_name = str(host.get("os_version") or host.get("platform") or "unknown OS")
 
     is_pilot = run_kind != "full"
+    kicker_text = "GOJUPA / B1.2 BENCHMARK" if is_pilot else "GOJUPA / B1.3 BENCHMARK"
     banner_text = "B1 PILOT · NOT THE B1.3 BASELINE" if is_pilot else "B1.3 BASELINE"
     banner_bg = AMBER_SOFT if is_pilot else TEAL_SOFT
     banner_fg = AMBER if is_pilot else TEAL
@@ -285,7 +289,7 @@ def render_overview_svg(summary: dict[str, Any]) -> str:
         f'<rect x="36" y="28" width="5" height="8" fill="{TEAL}"/>',
         f'<rect x="43" y="22" width="5" height="14" fill="{TEAL}"/>',
         f'<rect x="50" y="16" width="5" height="20" fill="{TEAL}"/>',
-        f'<text x="66" y="34" font-family="{FONT_MONO}" font-size="13" font-weight="700" fill="{TEAL}">GOJUPA / B1.2 BENCHMARK</text>',
+        f'<text x="66" y="34" font-family="{FONT_MONO}" font-size="13" font-weight="700" fill="{TEAL}">{kicker_text}</text>',
         # Prominent pilot/baseline pill.
         f'<rect x="752" y="13" width="290" height="28" rx="14" fill="{banner_bg}" stroke="{banner_fg}" stroke-width="1.2"/>',
         f'<text x="897" y="31.5" text-anchor="middle" font-family="{FONT_MONO}" font-size="11.5" font-weight="700" fill="{banner_fg}">{_esc(banner_text)}</text>',

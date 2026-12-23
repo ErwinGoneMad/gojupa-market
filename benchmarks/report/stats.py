@@ -7,9 +7,10 @@ import csv
 import json
 import math
 import statistics
+from array import array
 from collections import defaultdict
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 
 SCHEMA_VERSION = "gojupa.b1.v1"
 EXPECTED_GENERATOR_VERSION = "b1_gen_v1"
@@ -139,7 +140,11 @@ def _clean_number(val: int | float) -> int | float:
     return val
 
 
-def compute_percentiles(vals: list[int | float]) -> dict[str, Any]:
+def compute_percentiles(
+    vals: Sequence[int | float],
+    *,
+    sorted_vals: list[int | float] | None = None,
+) -> dict[str, Any]:
     """Compute nearest-rank percentiles gated by upper-tail support (>=100 expected)."""
     n = len(vals)
     suppressed: dict[str, str] = {}
@@ -159,10 +164,10 @@ def compute_percentiles(vals: list[int | float]) -> dict[str, Any]:
             suppressed[key] = f"n=0<{min_n}"
         return out
 
-    sorted_vals = sorted(vals)
-    out["raw_min"] = _clean_number(sorted_vals[0])
-    out["raw_max"] = _clean_number(sorted_vals[-1])
-    out["mean"] = sum(sorted_vals) / n
+    svals = sorted(vals) if sorted_vals is None else sorted_vals
+    out["raw_min"] = _clean_number(svals[0])
+    out["raw_max"] = _clean_number(svals[-1])
+    out["mean"] = sum(svals) / n
 
     for key, prob in TAIL_PROBS.items():
         min_n = TAIL_MIN_SAMPLES[key]
@@ -171,7 +176,7 @@ def compute_percentiles(vals: list[int | float]) -> dict[str, Any]:
             suppressed[key] = f"n={n}<{min_n}"
         else:
             rank = max(1, min(n, math.ceil(prob * n)))
-            out[key] = _clean_number(sorted_vals[rank - 1])
+            out[key] = _clean_number(svals[rank - 1])
     return out
 
 
@@ -309,11 +314,12 @@ def compute_paired_delta(
 
 
 def build_ccdf_payload(
-    vals: list[int],
+    vals: Sequence[int],
     *,
     key_cell: bool = False,
     is_batched: bool = False,
     batch_size: int = 1,
+    sorted_vals: list[int] | None = None,
 ) -> dict[str, Any]:
     """Build exact unsmoothed CCDF payload using integer `[raw_elapsed_ns, count_ge]` pairs.
 
@@ -324,7 +330,7 @@ def build_ccdf_payload(
     if n == 0:
         return {"n": 0, "batch_size": batch_size, "pts": []}
 
-    sorted_vals = sorted(vals)
+    svals = sorted(vals) if sorted_vals is None else sorted_vals
     max_unique = 20 if is_batched else (44 if key_cell else 20)
     log_points = 12 if is_batched else (22 if key_cell else 12)
     tail_exact = 5 if is_batched else (10 if key_cell else 5)
@@ -332,7 +338,7 @@ def build_ccdf_payload(
     # First occurrence index for each unique value gives exact exceedance count (n - idx).
     unique_starts: list[tuple[int, int]] = []
     prev = None
-    for idx, v in enumerate(sorted_vals):
+    for idx, v in enumerate(svals):
         if v != prev:
             unique_starts.append((v, n - idx))
             prev = v
@@ -351,7 +357,7 @@ def build_ccdf_payload(
             frac = i / max(1, log_points - 1)
             prob = math.exp(math.log(1.0) * (1.0 - frac) + math.log(min_prob) * frac)
             target_rank = max(0, min(n - 1, n - max(1, round(prob * n))))
-            val = sorted_vals[target_rank]
+            val = svals[target_rank]
             pos = bisect.bisect_left(unique_starts, (val, 0))
             if pos >= len(unique_starts):
                 pos = len(unique_starts) - 1
@@ -361,7 +367,7 @@ def build_ccdf_payload(
         for key, prob in TAIL_PROBS.items():
             if n >= TAIL_MIN_SAMPLES[key]:
                 rank = max(1, min(n, math.ceil(prob * n)))
-                val = sorted_vals[rank - 1]
+                val = svals[rank - 1]
                 pos = bisect.bisect_left(unique_starts, (val, 0))
                 if pos < len(unique_starts):
                     chosen_indices.add(pos)
@@ -376,44 +382,72 @@ def build_ccdf_payload(
 
 
 def build_time_order_payload(
-    indexed_vals: list[tuple[int, int]],
+    indexed_vals: Sequence[int] | list[tuple[int, int]],
     *,
     key_cell: bool = False,
     is_batched: bool = False,
     batch_size: int = 1,
+    sorted_vals: list[int] | None = None,
 ) -> dict[str, Any]:
     """Build unsmoothed raw `[sample_idx, elapsed_ns]` scatter pairs with stride + outliers."""
     n = len(indexed_vals)
     if n == 0:
         return {"n": 0, "batch_size": batch_size, "pts": []}
 
-    ordered = sorted(indexed_vals, key=lambda pair: pair[0])
     max_stride = 14 if is_batched else (22 if key_cell else 10)
     max_outliers = 5 if is_batched else (10 if key_cell else 5)
-
     selected: dict[int, int] = {}
-    if n <= max_stride + max_outliers:
-        for idx, val in ordered:
-            selected[idx] = val
-    else:
-        # Deterministic fixed stride covering sample order end-to-end.
-        for i in range(max_stride):
-            pos = round(i * (n - 1) / max(1, max_stride - 1))
-            idx, val = ordered[pos]
-            selected[idx] = val
 
-        # Union with samples strictly above p98 (capped to top largest, always retaining raw_max).
-        sorted_by_val = sorted(ordered, key=lambda pair: (pair[1], pair[0]))
-        p98_rank = max(1, min(n, math.ceil(0.98 * n)))
-        p98_val = sorted_by_val[p98_rank - 1][1]
-        above = [pair for pair in sorted_by_val if pair[1] > p98_val]
-        if not above:
-            above = [sorted_by_val[-1]]
-        for idx, val in above[-max_outliers:]:
-            selected[idx] = val
-        # Guarantee raw max index is present even in unusual ties.
-        max_idx, max_val = sorted_by_val[-1]
-        selected[max_idx] = max_val
+    if isinstance(indexed_vals[0], tuple):
+        ordered = sorted(indexed_vals, key=lambda pair: pair[0])  # type: ignore[arg-type]
+        if n <= max_stride + max_outliers:
+            for idx, val in ordered:
+                selected[idx] = val
+        else:
+            for i in range(max_stride):
+                pos = round(i * (n - 1) / max(1, max_stride - 1))
+                idx, val = ordered[pos]
+                selected[idx] = val
+            sorted_by_val = sorted(ordered, key=lambda pair: (pair[1], pair[0]))
+            p98_rank = max(1, min(n, math.ceil(0.98 * n)))
+            p98_val = sorted_by_val[p98_rank - 1][1]
+            above = [pair for pair in sorted_by_val if pair[1] > p98_val]
+            if not above:
+                above = [sorted_by_val[-1]]
+            for idx, val in above[-max_outliers:]:
+                selected[idx] = val
+            max_idx, max_val = sorted_by_val[-1]
+            selected[max_idx] = max_val
+    else:
+        # Fast contiguous 0..n-1 sequence path (e.g. array('q')): avoids sorting 100k tuples.
+        vals = indexed_vals  # type: ignore[assignment]
+        if n <= max_stride + max_outliers:
+            for idx, val in enumerate(vals):
+                selected[idx] = int(val)
+        else:
+            for i in range(max_stride):
+                pos = round(i * (n - 1) / max(1, max_stride - 1))
+                selected[pos] = int(vals[pos])
+
+            svals = sorted(vals) if sorted_vals is None else sorted_vals
+            p98_rank = max(1, min(n, math.ceil(0.98 * n)))
+            p98_val = svals[p98_rank - 1]
+            raw_max = svals[-1]
+            above_pairs: list[tuple[int, int]] = []
+            max_idx = 0
+            for idx, v in enumerate(vals):
+                iv = int(v)
+                if iv > p98_val:
+                    above_pairs.append((idx, iv))
+                if iv == raw_max:
+                    max_idx = idx
+            if above_pairs:
+                above_pairs.sort(key=lambda pair: (pair[1], pair[0]))
+                for idx, val in above_pairs[-max_outliers:]:
+                    selected[idx] = val
+                selected[above_pairs[-1][0]] = above_pairs[-1][1]
+            else:
+                selected[max_idx] = int(raw_max)
 
     pts: list[int] = []
     for idx in sorted(selected.keys()):
@@ -453,50 +487,104 @@ def _parse_int_field(raw: str | None, field: str, path: Path, line_no: int) -> i
 def _load_samples_csv(
     path: Path, expected_run_id: str
 ) -> dict[tuple[str, str], dict[str, Any]]:
-    """Load raw integer CSV samples grouped by `(cell_id, mode)`."""
+    """Load raw integer CSV samples into compact `array('q')` buffers grouped by `(cell_id, mode)`.
+
+    Validates exact header, integer fields, consistent `batch_size`, and unique contiguous
+    `0..N-1` `sample_idx` ordering on the fly to keep peak memory bounded on 46M+ row B1.3 runs.
+    """
     if not path.is_file():
         raise ValidationError(f"Missing required samples CSV: {path}")
 
     grouped: dict[tuple[str, str], dict[str, Any]] = {}
-    with path.open("r", encoding="utf-8", newline="") as fh:
-        reader = csv.DictReader(fh)
-        if reader.fieldnames != REQUIRED_CSV_COLUMNS:
+    valid_modes = VALID_MODES
+    with path.open("r", encoding="utf-8", buffering=1024 * 1024) as fh:
+        header_line = fh.readline()
+        if not header_line:
+            raise ValidationError(f"Invalid CSV header in {path}: empty file")
+        header = header_line.rstrip("\r\n").split(",")
+        if header != REQUIRED_CSV_COLUMNS:
             raise ValidationError(
-                f"Invalid CSV header in {path}: got {reader.fieldnames!r}, "
+                f"Invalid CSV header in {path}: got {header!r}, "
                 f"expected {REQUIRED_CSV_COLUMNS!r}"
             )
-        for line_no, row in enumerate(reader, start=2):
-            if None in row or any(row.get(col) is None for col in REQUIRED_CSV_COLUMNS):
+        line_no = 1
+        last_key: tuple[str, str] | None = None
+        last_bucket: dict[str, Any] | None = None
+        last_vals: array | None = None
+        last_bs = -1
+
+        for raw_line in fh:
+            line_no += 1
+            if not raw_line or raw_line == "\n" or raw_line == "\r\n":
+                continue
+            parts = raw_line.rstrip("\r\n").split(",")
+            if len(parts) != 6:
                 raise ValidationError(f"Malformed CSV row at {path}:{line_no}")
-            run_id = row["run_id"].strip()
+            run_id = parts[0].strip()
             if run_id != expected_run_id:
                 raise ValidationError(
                     f"CSV run_id mismatch at {path}:{line_no}: "
                     f"got {run_id!r}, expected {expected_run_id!r}"
                 )
-            cell_id = row["cell_id"].strip()
+            cell_id = parts[1].strip()
             if not cell_id:
                 raise ValidationError(f"Empty cell_id at {path}:{line_no}")
-            mode = row["mode"].strip()
-            if mode not in VALID_MODES:
+            mode = parts[2].strip()
+            if mode not in valid_modes:
                 raise ValidationError(f"Invalid mode {mode!r} at {path}:{line_no}")
-            batch_size = _parse_int_field(row["batch_size"], "batch_size", path, line_no)
+
+            bs_s = parts[3].strip()
+            idx_s = parts[4].strip()
+            ns_s = parts[5].strip()
+            if not bs_s.isdigit():
+                _parse_int_field(bs_s, "batch_size", path, line_no)
+            if not idx_s.isdigit():
+                _parse_int_field(idx_s, "sample_idx", path, line_no)
+            if not ns_s.isdigit():
+                _parse_int_field(ns_s, "elapsed_ns", path, line_no)
+
+            batch_size = int(bs_s)
             if batch_size < 1:
                 raise ValidationError(f"batch_size < 1 at {path}:{line_no}")
-            sample_idx = _parse_int_field(row["sample_idx"], "sample_idx", path, line_no)
-            elapsed_ns = _parse_int_field(row["elapsed_ns"], "elapsed_ns", path, line_no)
+            sample_idx = int(idx_s)
+            elapsed_ns = int(ns_s)
 
-            bucket = grouped.setdefault(
-                (cell_id, mode),
-                {"batch_size": batch_size, "pairs": [], "vals": []},
-            )
-            if bucket["batch_size"] != batch_size:
-                raise ValidationError(
-                    f"Inconsistent batch_size for {cell_id}/{mode} at {path}:{line_no}: "
-                    f"got {batch_size}, previous {bucket['batch_size']}"
-                )
-            bucket["pairs"].append((sample_idx, elapsed_ns))
-            bucket["vals"].append(elapsed_ns)
+            key = (cell_id, mode)
+            if key == last_key and last_vals is not None:
+                if batch_size != last_bs:
+                    raise ValidationError(
+                        f"Inconsistent batch_size for {cell_id}/{mode} at {path}:{line_no}: "
+                        f"got {batch_size}, previous {last_bs}"
+                    )
+                if sample_idx != len(last_vals):
+                    raise ValidationError(
+                        f"Non-contiguous or duplicate sample_idx in {path} for {cell_id} ({mode}) "
+                        f"at line {line_no}: got {sample_idx}, expected {len(last_vals)}"
+                    )
+                last_vals.append(elapsed_ns)
+            else:
+                bucket = grouped.get(key)
+                if bucket is None:
+                    vals_arr = array("q")
+                    bucket = {"batch_size": batch_size, "vals": vals_arr}
+                    grouped[key] = bucket
+                else:
+                    if bucket["batch_size"] != batch_size:
+                        raise ValidationError(
+                            f"Inconsistent batch_size for {cell_id}/{mode} at {path}:{line_no}: "
+                            f"got {batch_size}, previous {bucket['batch_size']}"
+                        )
+                    vals_arr = bucket["vals"]
+                if sample_idx != len(vals_arr):
+                    raise ValidationError(
+                        f"Non-contiguous or duplicate sample_idx in {path} for {cell_id} ({mode}) "
+                        f"at line {line_no}: got {sample_idx}, expected {len(vals_arr)}"
+                    )
+                vals_arr.append(elapsed_ns)
+                last_key = key
+                last_bucket = bucket
+                last_vals = vals_arr
+                last_bs = batch_size
     return grouped
 
 
@@ -560,8 +648,8 @@ def validate_full_campaign(
                 "at least one measured second per sustained batch")
 
 
-def load_and_validate_run_dir(run_dir: Path) -> dict[str, Any]:
-    """Load and strictly validate all raw artifacts in a B1 run directory."""
+def _load_run_dir_metadata(run_dir: Path) -> dict[str, Any]:
+    """Load and validate manifest, validation, allocations, and all run meta.json files."""
     run_dir = Path(run_dir)
     manifest = _load_json(run_dir / "manifest.json", "manifest.json")
     _check_required_keys(
@@ -635,9 +723,6 @@ def load_and_validate_run_dir(run_dir: Path) -> dict[str, Any]:
 
     runs_dir = run_dir / "runs"
     run_metas: dict[str, dict[str, Any]] = {}
-    run_samples: dict[str, dict[tuple[str, str], dict[str, Any]]] = {}
-    run_batches: dict[str, list[dict[str, Any]]] = {}
-
     for rid in timed_run_ids:
         meta_path = runs_dir / f"{rid}.meta.json"
         meta = _load_json(meta_path, f"{rid}.meta.json")
@@ -665,25 +750,6 @@ def load_and_validate_run_dir(run_dir: Path) -> dict[str, Any]:
         cell_meta_map = _index_cell_meta(meta)
         if len(cell_meta_map) != len(meta_cells_list):
             raise ValidationError(f"{rid}.meta.json contains duplicate or missing cell_id entries")
-
-        csv_path = runs_dir / f"{rid}.samples.csv"
-        samples = _load_samples_csv(csv_path, rid)
-        if not samples and completeness == "complete":
-            raise ValidationError(f"Run {rid} has zero samples while completeness='complete'")
-
-        # Every CSV series must have unique, contiguous 0..N-1 sample_idx values.
-        for (cid, mode), bucket in samples.items():
-            indices = [idx for idx, _ns in bucket["pairs"]]
-            if len(set(indices)) != len(indices):
-                raise ValidationError(
-                    f"Duplicate sample_idx in {csv_path} for {cid} ({mode})"
-                )
-            if indices != list(range(len(indices))):
-                raise ValidationError(
-                    f"Non-contiguous or out-of-order sample_idx in {csv_path} for {cid} ({mode}): "
-                    f"expected 0..{len(indices) - 1} ({len(indices)} rows)"
-                )
-
         if completeness == "complete":
             missing_meta_cells = [cid for cid in expected_cell_ids if cid not in cell_meta_map]
             if missing_meta_cells:
@@ -692,188 +758,244 @@ def load_and_validate_run_dir(run_dir: Path) -> dict[str, Any]:
                     f"completeness='complete' violated in run {rid}: "
                     f"{len(missing_meta_cells)} missing meta.json cells (e.g. {preview})"
                 )
-            present_cells = {cid for (cid, _mode) in samples.keys()}
-            missing_cells = [cid for cid in expected_cell_ids if cid not in present_cells]
-            if missing_cells:
-                preview = ", ".join(missing_cells[:5])
-                raise ValidationError(
-                    f"completeness='complete' violated in run {rid}: "
-                    f"{len(missing_cells)} missing CSV cells (e.g. {preview})"
-                )
-
-        run_cfg = meta.get("config") if isinstance(meta.get("config"), dict) else {}
-        manifest_cfg = manifest.get("config") if isinstance(manifest.get("config"), dict) else {}
-
-        # Verify CSV series counts and batch sizes match meta.json (and run config when present).
-        for cid, cmeta in cell_meta_map.items():
-            planned_mode = cmeta.get("measurement_mode")
-            expected_n = cmeta.get("sample_count")
-            expected_bs = cmeta.get("batch_size")
-            if planned_mode in VALID_MODES:
-                if (cid, planned_mode) not in samples:
-                    if completeness == "complete":
-                        raise ValidationError(
-                            f"completeness='complete' violated in run {rid}: "
-                            f"missing primary CSV series ({planned_mode}) for {cid}"
-                        )
-                else:
-                    bucket = samples[(cid, planned_mode)]
-                    if expected_n is not None and len(bucket["vals"]) != int(expected_n):
-                        raise ValidationError(
-                            f"CSV observation count mismatch in {rid} for {cid} ({planned_mode}): "
-                            f"CSV has {len(bucket['vals'])} rows, meta.json declares sample_count={expected_n}"
-                        )
-                    if expected_bs is not None and bucket["batch_size"] != int(expected_bs):
-                        raise ValidationError(
-                            f"CSV batch_size mismatch in {rid} for {cid} ({planned_mode}): "
-                            f"CSV has {bucket['batch_size']}, meta.json declares {expected_bs}"
-                        )
-                    if completeness == "complete" and run_cfg:
-                        cfg_expected: int | None = None
-                        if planned_mode == "single_op":
-                            is_sweep = (
-                                cmeta.get("group") == "q2_sweep_grid"
-                                or cid.startswith("q2_sweep_grid__")
-                            )
-                            if is_sweep and run_cfg.get("sweep_samples") is not None:
-                                cfg_expected = int(run_cfg["sweep_samples"])
-                            elif run_cfg.get("samples") is not None:
-                                cfg_expected = int(run_cfg["samples"])
-                        elif planned_mode == "batched_mean":
-                            if run_cfg.get("batch_samples") is not None:
-                                cfg_expected = int(run_cfg["batch_samples"])
-                        elif planned_mode == "sustained":
-                            if run_cfg.get("sustained_batches") is not None:
-                                cfg_expected = int(run_cfg["sustained_batches"])
-                        if cfg_expected is not None and len(bucket["vals"]) != cfg_expected:
-                            raise ValidationError(
-                                f"CSV observation count mismatch vs run config in {rid} for {cid} "
-                                f"({planned_mode}): CSV has {len(bucket['vals'])} rows, config expects {cfg_expected}"
-                            )
-
-            comp_bs = cmeta.get("companion_batch_size")
-            comp_n = cmeta.get("companion_sample_count")
-            if comp_bs is not None or (comp_n is not None and int(comp_n) > 0):
-                if (cid, "batched_mean") not in samples:
-                    raise ValidationError(
-                        f"Missing companion batched_mean CSV series in {rid} for {cid} "
-                        f"(meta.json declares companion_batch_size={comp_bs})"
-                    )
-                cbucket = samples[(cid, "batched_mean")]
-                if comp_bs is not None and cbucket["batch_size"] != int(comp_bs):
-                    raise ValidationError(
-                        f"Companion CSV batch_size mismatch in {rid} for {cid}: "
-                        f"CSV has {cbucket['batch_size']}, meta.json declares {comp_bs}"
-                    )
-                if comp_n is not None and int(comp_n) > 0:
-                    if len(cbucket["vals"]) != int(comp_n):
-                        raise ValidationError(
-                            f"Companion CSV observation count mismatch in {rid} for {cid}: "
-                            f"CSV has {len(cbucket['vals'])} rows, meta.json declares companion_sample_count={comp_n}"
-                        )
-                else:
-                    fallback_comp_n = run_cfg.get("batch_samples") or manifest_cfg.get("batch_samples")
-                    if fallback_comp_n is not None and len(cbucket["vals"]) != int(fallback_comp_n):
-                        raise ValidationError(
-                            f"Companion CSV observation count mismatch in {rid} for {cid}: "
-                            f"CSV has {len(cbucket['vals'])} rows, config declares batch_samples={fallback_comp_n}"
-                        )
-
-        # Require and validate runs/<rid>.batches.json for every timed run.
-        batches_path = runs_dir / f"{rid}.batches.json"
-        batch_doc = _load_json(batches_path, f"{rid}.batches.json")
-        _check_required_keys(
-            batch_doc, ["schema_version", "run_id", "batches"], f"{rid}.batches.json"
-        )
-        if batch_doc["run_id"] != rid:
-            raise ValidationError(
-                f"Run ID mismatch in {batches_path}: got {batch_doc['run_id']!r}, expected {rid!r}"
-            )
-        _check_compat(manifest, batch_doc, f"{rid}.batches.json")
-        batches_list = batch_doc["batches"]
-        if not isinstance(batches_list, list):
-            raise ValidationError(f"{rid}.batches.json batches must be a list")
-
-        batch_counts_by_cell: dict[str, int] = defaultdict(int)
-        for idx, rec in enumerate(batches_list):
-            if not isinstance(rec, dict):
-                raise ValidationError(f"Non-object batch record #{idx} in {batches_path}")
-            _check_required_keys(
-                rec,
-                [
-                    "cell_id",
-                    "mode",
-                    "batch_idx",
-                    "ops",
-                    "digest_ok",
-                    "counts_ok",
-                    "expected_work_digest",
-                    "observed_work_digest",
-                ],
-                f"{rid}.batches.json[{idx}]",
-            )
-            bcid = rec["cell_id"]
-            batch_counts_by_cell[bcid] += 1
-            if completeness == "complete":
-                if rec.get("digest_ok") is not True or rec.get("counts_ok") is not True:
-                    raise ValidationError(
-                        f"completeness='complete' violated in {batches_path}: "
-                        f"batch verification failed for {bcid} batch={rec.get('batch_idx')}"
-                    )
-                exp_d = rec.get("expected_work_digest")
-                obs_d = rec.get("observed_work_digest")
-                if exp_d != obs_d:
-                    raise ValidationError(
-                        f"completeness='complete' violated in {batches_path}: "
-                        f"digest mismatch for {bcid}: observed {obs_d!r} != expected {exp_d!r}"
-                    )
-                if exp_d not in (None, "0x0000000000000000") and obs_d in (
-                    None,
-                    "0x0000000000000000",
-                ):
-                    raise ValidationError(
-                        f"completeness='complete' violated in {batches_path}: "
-                        f"zero observed digest for {bcid}"
-                    )
-
-        for cid, cmeta in cell_meta_map.items():
-            exp_total = cmeta.get("batch_verifications_total")
-            exp_passed = cmeta.get("batch_verifications_passed")
-            obs_total = batch_counts_by_cell.get(cid, 0)
-            if exp_total is not None and obs_total != int(exp_total):
-                raise ValidationError(
-                    f"Batch verification count mismatch in {rid} for {cid}: "
-                    f"batches.json has {obs_total} record(s), meta.json declares {exp_total}"
-                )
-            if completeness == "complete":
-                if obs_total < 1:
-                    raise ValidationError(
-                        f"completeness='complete' violated in {rid}: "
-                        f"cell {cid} has zero batch verification records in {rid}.batches.json"
-                    )
-                if exp_passed is not None and exp_total is not None and int(exp_passed) != int(exp_total):
-                    raise ValidationError(
-                        f"completeness='complete' violated in {rid}: "
-                        f"cell {cid} passed {exp_passed}/{exp_total} batch verifications"
-                    )
-
-        run_batches[rid] = batches_list
         run_metas[rid] = meta
-        run_samples[rid] = samples
 
     if manifest["run_kind"] == "full":
-        validate_full_campaign(manifest["seed"], completeness, expected_cell_count,
-                               validation, allocations, list(run_metas.values()))
-        for rid, series in run_samples.items():
-            for (_, mode), bucket in series.items():
-                if mode == "sustained" and min(bucket["vals"]) < 10**9:
-                    raise ValidationError(f"B1.3 sustained batch shorter than one second in {rid}")
+        validate_full_campaign(
+            manifest["seed"],
+            completeness,
+            expected_cell_count,
+            validation,
+            allocations,
+            list(run_metas.values()),
+        )
 
     return {
         "run_dir": str(run_dir),
         "manifest": manifest,
         "validation": validation,
         "allocations": allocations,
+        "run_metas": run_metas,
+        "expected_cell_ids": expected_cell_ids,
+        "expected_cell_count": expected_cell_count,
+        "completeness": completeness,
+    }
+
+
+def _load_and_validate_single_run(
+    run_dir: Path,
+    rid: str,
+    manifest: dict[str, Any],
+    meta: dict[str, Any],
+    expected_cell_ids: list[str],
+    completeness: str,
+) -> tuple[dict[tuple[str, str], dict[str, Any]], list[dict[str, Any]]]:
+    """Load and validate one timed run's samples.csv and batches.json."""
+    runs_dir = run_dir / "runs"
+    cell_meta_map = _index_cell_meta(meta)
+
+    csv_path = runs_dir / f"{rid}.samples.csv"
+    samples = _load_samples_csv(csv_path, rid)
+    if not samples and completeness == "complete":
+        raise ValidationError(f"Run {rid} has zero samples while completeness='complete'")
+
+    if completeness == "complete":
+        present_cells = {cid for (cid, _mode) in samples.keys()}
+        missing_cells = [cid for cid in expected_cell_ids if cid not in present_cells]
+        if missing_cells:
+            preview = ", ".join(missing_cells[:5])
+            raise ValidationError(
+                f"completeness='complete' violated in run {rid}: "
+                f"{len(missing_cells)} missing CSV cells (e.g. {preview})"
+            )
+
+    run_cfg = meta.get("config") if isinstance(meta.get("config"), dict) else {}
+    manifest_cfg = manifest.get("config") if isinstance(manifest.get("config"), dict) else {}
+
+    # Verify CSV series counts and batch sizes match meta.json (and run config when present).
+    for cid, cmeta in cell_meta_map.items():
+        planned_mode = cmeta.get("measurement_mode")
+        expected_n = cmeta.get("sample_count")
+        expected_bs = cmeta.get("batch_size")
+        if planned_mode in VALID_MODES:
+            if (cid, planned_mode) not in samples:
+                if completeness == "complete":
+                    raise ValidationError(
+                        f"completeness='complete' violated in run {rid}: "
+                        f"missing primary CSV series ({planned_mode}) for {cid}"
+                    )
+            else:
+                bucket = samples[(cid, planned_mode)]
+                if expected_n is not None and len(bucket["vals"]) != int(expected_n):
+                    raise ValidationError(
+                        f"CSV observation count mismatch in {rid} for {cid} ({planned_mode}): "
+                        f"CSV has {len(bucket['vals'])} rows, meta.json declares sample_count={expected_n}"
+                    )
+                if expected_bs is not None and bucket["batch_size"] != int(expected_bs):
+                    raise ValidationError(
+                        f"CSV batch_size mismatch in {rid} for {cid} ({planned_mode}): "
+                        f"CSV has {bucket['batch_size']}, meta.json declares {expected_bs}"
+                    )
+                if completeness == "complete" and run_cfg:
+                    cfg_expected: int | None = None
+                    if planned_mode == "single_op":
+                        is_sweep = (
+                            cmeta.get("group") == "q2_sweep_grid"
+                            or cid.startswith("q2_sweep_grid__")
+                        )
+                        if is_sweep and run_cfg.get("sweep_samples") is not None:
+                            cfg_expected = int(run_cfg["sweep_samples"])
+                        elif run_cfg.get("samples") is not None:
+                            cfg_expected = int(run_cfg["samples"])
+                    elif planned_mode == "batched_mean":
+                        if run_cfg.get("batch_samples") is not None:
+                            cfg_expected = int(run_cfg["batch_samples"])
+                    elif planned_mode == "sustained":
+                        if run_cfg.get("sustained_batches") is not None:
+                            cfg_expected = int(run_cfg["sustained_batches"])
+                    if cfg_expected is not None and len(bucket["vals"]) != cfg_expected:
+                        raise ValidationError(
+                            f"CSV observation count mismatch vs run config in {rid} for {cid} "
+                            f"({planned_mode}): CSV has {len(bucket['vals'])} rows, config expects {cfg_expected}"
+                        )
+
+        comp_bs = cmeta.get("companion_batch_size")
+        comp_n = cmeta.get("companion_sample_count")
+        if comp_bs is not None or (comp_n is not None and int(comp_n) > 0):
+            if (cid, "batched_mean") not in samples:
+                raise ValidationError(
+                    f"Missing companion batched_mean CSV series in {rid} for {cid} "
+                    f"(meta.json declares companion_batch_size={comp_bs})"
+                )
+            cbucket = samples[(cid, "batched_mean")]
+            if comp_bs is not None and cbucket["batch_size"] != int(comp_bs):
+                raise ValidationError(
+                    f"Companion CSV batch_size mismatch in {rid} for {cid}: "
+                    f"CSV has {cbucket['batch_size']}, meta.json declares {comp_bs}"
+                )
+            if comp_n is not None and int(comp_n) > 0:
+                if len(cbucket["vals"]) != int(comp_n):
+                    raise ValidationError(
+                        f"Companion CSV observation count mismatch in {rid} for {cid}: "
+                        f"CSV has {len(cbucket['vals'])} rows, meta.json declares companion_sample_count={comp_n}"
+                    )
+            else:
+                fallback_comp_n = run_cfg.get("batch_samples") or manifest_cfg.get("batch_samples")
+                if fallback_comp_n is not None and len(cbucket["vals"]) != int(fallback_comp_n):
+                    raise ValidationError(
+                        f"Companion CSV observation count mismatch in {rid} for {cid}: "
+                        f"CSV has {len(cbucket['vals'])} rows, config declares batch_samples={fallback_comp_n}"
+                    )
+
+    if manifest["run_kind"] == "full":
+        for (_cid, mode), bucket in samples.items():
+            if mode == "sustained" and min(bucket["vals"]) < 10**9:
+                raise ValidationError(f"B1.3 sustained batch shorter than one second in {rid}")
+
+    # Require and validate runs/<rid>.batches.json for every timed run.
+    batches_path = runs_dir / f"{rid}.batches.json"
+    batch_doc = _load_json(batches_path, f"{rid}.batches.json")
+    _check_required_keys(
+        batch_doc, ["schema_version", "run_id", "batches"], f"{rid}.batches.json"
+    )
+    if batch_doc["run_id"] != rid:
+        raise ValidationError(
+            f"Run ID mismatch in {batches_path}: got {batch_doc['run_id']!r}, expected {rid!r}"
+        )
+    _check_compat(manifest, batch_doc, f"{rid}.batches.json")
+    batches_list = batch_doc["batches"]
+    if not isinstance(batches_list, list):
+        raise ValidationError(f"{rid}.batches.json batches must be a list")
+
+    batch_counts_by_cell: dict[str, int] = defaultdict(int)
+    for idx, rec in enumerate(batches_list):
+        if not isinstance(rec, dict):
+            raise ValidationError(f"Non-object batch record #{idx} in {batches_path}")
+        _check_required_keys(
+            rec,
+            [
+                "cell_id",
+                "mode",
+                "batch_idx",
+                "ops",
+                "digest_ok",
+                "counts_ok",
+                "expected_work_digest",
+                "observed_work_digest",
+            ],
+            f"{rid}.batches.json[{idx}]",
+        )
+        bcid = rec["cell_id"]
+        batch_counts_by_cell[bcid] += 1
+        if completeness == "complete":
+            if rec.get("digest_ok") is not True or rec.get("counts_ok") is not True:
+                raise ValidationError(
+                    f"completeness='complete' violated in {batches_path}: "
+                    f"batch verification failed for {bcid} batch={rec.get('batch_idx')}"
+                )
+            exp_d = rec.get("expected_work_digest")
+            obs_d = rec.get("observed_work_digest")
+            if exp_d != obs_d:
+                raise ValidationError(
+                    f"completeness='complete' violated in {batches_path}: "
+                    f"digest mismatch for {bcid}: observed {obs_d!r} != expected {exp_d!r}"
+                )
+            if exp_d not in (None, "0x0000000000000000") and obs_d in (
+                None,
+                "0x0000000000000000",
+            ):
+                raise ValidationError(
+                    f"completeness='complete' violated in {batches_path}: "
+                    f"zero observed digest for {bcid}"
+                )
+
+    for cid, cmeta in cell_meta_map.items():
+        exp_total = cmeta.get("batch_verifications_total")
+        exp_passed = cmeta.get("batch_verifications_passed")
+        obs_total = batch_counts_by_cell.get(cid, 0)
+        if exp_total is not None and obs_total != int(exp_total):
+            raise ValidationError(
+                f"Batch verification count mismatch in {rid} for {cid}: "
+                f"batches.json has {obs_total} record(s), meta.json declares {exp_total}"
+            )
+        if completeness == "complete":
+            if obs_total < 1:
+                raise ValidationError(
+                    f"completeness='complete' violated in {rid}: "
+                    f"cell {cid} has zero batch verification records in {rid}.batches.json"
+                )
+            if exp_passed is not None and exp_total is not None and int(exp_passed) != int(exp_total):
+                raise ValidationError(
+                    f"completeness='complete' violated in {rid}: "
+                    f"cell {cid} passed {exp_passed}/{exp_total} batch verifications"
+                )
+
+    return samples, batches_list
+
+
+def load_and_validate_run_dir(run_dir: Path) -> dict[str, Any]:
+    """Load and strictly validate all raw artifacts in a B1 run directory."""
+    run_dir = Path(run_dir)
+    meta_bundle = _load_run_dir_metadata(run_dir)
+    manifest = meta_bundle["manifest"]
+    run_metas = meta_bundle["run_metas"]
+    expected_cell_ids = meta_bundle["expected_cell_ids"]
+    completeness = meta_bundle["completeness"]
+
+    run_samples: dict[str, dict[tuple[str, str], dict[str, Any]]] = {}
+    run_batches: dict[str, list[dict[str, Any]]] = {}
+    for rid in manifest["timed_run_ids"]:
+        samples, batches = _load_and_validate_single_run(
+            run_dir, rid, manifest, run_metas[rid], expected_cell_ids, completeness
+        )
+        run_samples[rid] = samples
+        run_batches[rid] = batches
+
+    return {
+        "run_dir": str(run_dir),
+        "manifest": manifest,
+        "validation": meta_bundle["validation"],
+        "allocations": meta_bundle["allocations"],
         "run_metas": run_metas,
         "run_samples": run_samples,
         "run_batches": run_batches,
@@ -1772,53 +1894,45 @@ def _build_d080_matrix(
 
 
 def build_summary(run_dir: Path) -> dict[str, Any]:
-    """Load raw artifacts, verify contract compliance, and compute complete summary JSON."""
-    loaded = load_and_validate_run_dir(run_dir)
+    """Load raw artifacts streaming one run at a time, verify contract, and compute summary JSON."""
+    run_dir = Path(run_dir)
+    loaded = _load_run_dir_metadata(run_dir)
     manifest = dict(loaded["manifest"])
     manifest["_run_dir"] = str(run_dir)
     validation = loaded["validation"]
     allocations = loaded["allocations"]
     run_metas = loaded["run_metas"]
-    run_samples = loaded["run_samples"]
     expected_cell_ids = loaded["expected_cell_ids"]
+    completeness = loaded["completeness"]
     timed_run_ids = manifest["timed_run_ids"]
 
     val_by_cell = {c["cell_id"]: c for c in validation.get("cells", []) if "cell_id" in c}
     alloc_by_cell_mode = _index_alloc_records(allocations)
     meta_by_run_cell = {rid: _index_cell_meta(meta) for rid, meta in run_metas.items()}
 
-    # Union of all expected cells and observed cells across runs.
+    # Stream one run at a time to keep peak memory bounded (<200 MiB on 46M+ row B1.3 runs).
+    per_cell_runs: dict[str, dict[str, dict[str, Any]]] = defaultdict(dict)
+    per_cell_modes: dict[str, set[str]] = defaultdict(set)
     observed_cell_ids: set[str] = set()
+    parsed_cache: dict[str, tuple[dict[str, Any], bool]] = {}
+
     for rid in timed_run_ids:
-        for cid, _mode in run_samples[rid].keys():
-            observed_cell_ids.add(cid)
-    all_cell_ids = sorted(set(expected_cell_ids) | observed_cell_ids)
+        samples_map, _batches = _load_and_validate_single_run(
+            run_dir, rid, manifest, run_metas[rid], expected_cell_ids, completeness
+        )
+        run_cids = {cid for (cid, _mode) in samples_map.keys()}
+        observed_cell_ids.update(run_cids)
 
-    max_clock_res_ns = max(float(m["clock_resolution_ns"]) for m in run_metas.values())
-
-    cells: dict[str, dict[str, Any]] = {}
-    sustained_summary: dict[str, Any] | None = None
-
-    for cid in all_cell_ids:
-        parsed = parse_cell_id(cid)
-        key_cell = is_key_decision_cell(parsed)
-        per_run: dict[str, dict[str, Any]] = {}
-        present_runs: list[str] = []
-        missing_runs: list[str] = []
-        modes_seen: set[str] = set()
-
-        for rid in timed_run_ids:
-            samples_map = run_samples[rid]
+        for cid in sorted(run_cids):
+            if cid not in parsed_cache:
+                p = parse_cell_id(cid)
+                parsed_cache[cid] = (p, is_key_decision_cell(p))
+            _parsed, key_cell = parsed_cache[cid]
             cmeta = meta_by_run_cell[rid].get(cid, {})
             has_single = (cid, "single_op") in samples_map
             has_batched = (cid, "batched_mean") in samples_map
             has_sustained = (cid, "sustained") in samples_map
 
-            if not (has_single or has_batched or has_sustained):
-                missing_runs.append(rid)
-                continue
-
-            present_runs.append(rid)
             r_entry: dict[str, Any] = {
                 "modes": [],
                 "percentiles": {
@@ -1860,24 +1974,25 @@ def build_summary(run_dir: Path) -> dict[str, Any]:
                 r_entry["id_history"] = cmeta["id_history"]
 
             if has_single:
-                modes_seen.add("single_op")
+                per_cell_modes[cid].add("single_op")
                 r_entry["modes"].append("single_op")
                 bucket = samples_map[(cid, "single_op")]
                 vals = bucket["vals"]
-                zero_ticks = sum(1 for v in vals if v == 0)
+                svals = sorted(vals)
+                zero_ticks = bisect.bisect_right(svals, 0)
                 if zero_ticks:
                     r_entry["zero_tick_count"] = zero_ticks
                 r_entry["zero_tick_fraction"] = round(zero_ticks / len(vals), 6) if vals else 0.0
-                r_entry["percentiles"] = compute_percentiles(vals)
+                r_entry["percentiles"] = compute_percentiles(vals, sorted_vals=svals)
                 r_entry["ccdf"] = build_ccdf_payload(
-                    vals, key_cell=key_cell, is_batched=False, batch_size=1
+                    vals, key_cell=key_cell, is_batched=False, batch_size=1, sorted_vals=svals
                 )
                 r_entry["time_order"] = build_time_order_payload(
-                    bucket["pairs"], key_cell=key_cell, is_batched=False, batch_size=1
+                    vals, key_cell=key_cell, is_batched=False, batch_size=1, sorted_vals=svals
                 )
 
             if has_batched:
-                modes_seen.add("batched_mean")
+                per_cell_modes[cid].add("batched_mean")
                 r_entry["modes"].append("batched_mean")
                 bucket = samples_map[(cid, "batched_mean")]
                 bsize = bucket["batch_size"]
@@ -1897,7 +2012,7 @@ def build_summary(run_dir: Path) -> dict[str, Any]:
                     )
 
             if has_sustained:
-                modes_seen.add("sustained")
+                per_cell_modes[cid].add("sustained")
                 r_entry["modes"].append("sustained")
                 bucket = samples_map[(cid, "sustained")]
                 cycles_per_batch = bucket["batch_size"]
@@ -1932,10 +2047,28 @@ def build_summary(run_dir: Path) -> dict[str, Any]:
                     ),
                 }
                 r_entry["time_order"] = build_time_order_payload(
-                    bucket["pairs"], key_cell=True, is_batched=True, batch_size=cycles_per_batch
+                    vals, key_cell=True, is_batched=True, batch_size=cycles_per_batch
                 )
 
-            per_run[rid] = r_entry
+            per_cell_runs[cid][rid] = r_entry
+        del samples_map, _batches
+
+    all_cell_ids = sorted(set(expected_cell_ids) | observed_cell_ids)
+    max_clock_res_ns = max(float(m["clock_resolution_ns"]) for m in run_metas.values())
+
+    cells: dict[str, dict[str, Any]] = {}
+    sustained_summary: dict[str, Any] | None = None
+
+    for cid in all_cell_ids:
+        if cid in parsed_cache:
+            parsed, key_cell = parsed_cache[cid]
+        else:
+            parsed = parse_cell_id(cid)
+            key_cell = is_key_decision_cell(parsed)
+        per_run = per_cell_runs.get(cid, {})
+        present_runs = [rid for rid in timed_run_ids if rid in per_run]
+        missing_runs = [rid for rid in timed_run_ids if rid not in per_run]
+        modes_seen = per_cell_modes.get(cid, set())
 
         # Determine effective mode & resolution gate.
         has_any_single = "single_op" in modes_seen
