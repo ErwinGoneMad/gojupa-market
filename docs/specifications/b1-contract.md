@@ -2,8 +2,8 @@
 
 **Status:** Frozen prior to B1.2 harness implementation (2026-12-22).
 **Parent specification:** [B1 · What makes an order expensive?](benchmark-baseline.md)
-**Production baseline commit:** `4877175af5ba3b053b3c92987b62d76e62effa6f` (tree verified identical on `src/` and `tests/`).
-**Frozen acceptance test commit:** `5d4256786222e2c62def3df747475bbd3fce9ee9` (`tests/acceptance/` and `tests/support/slice_one_fixture.hpp`).
+**Production baseline commit:** `7b419f7ae15dad1dfd673cae1469f878fe10c94d` (tree verified identical on `src/` and `tests/`).
+**Frozen acceptance test commit:** `4d46f7c737628cacc1508fe182d45b58fd9f7527` (`tests/acceptance/` and `tests/support/slice_one_fixture.hpp`).
 **Schema version:** `gojupa.b1.v1`
 **Generator version:** `b1_gen_v1`
 **Default seed:** `42`

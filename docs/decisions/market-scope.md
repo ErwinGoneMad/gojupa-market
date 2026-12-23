@@ -1,5 +1,6 @@
 # Market scope and decision register
 
+Accepted on 2026-12-20. Phase 01 remains open.
 
 Gojupa will simulate an anonymous, continuous exchange for short-term interest rate futures. Participants can trade individual maturities and, eventually, the price difference between maturities. The design challenge is to let those markets share liquidity without filling the same order twice.
 
@@ -41,6 +42,7 @@ The [frozen first slice](../specifications/first-slice-acceptance.md) still gove
 
 A constant rate makes scenarios repeatable but removes uncertainty about future fixings. Revisit historical replay or stochastic rates when scenarios need changing expectations. A real-time clock would tie expiration to machine uptime or require catching up after downtime. Revisit automatic advancement for live sessions.
 
+See the [GOR3M conventions and dated examples](../specifications/gor3m.md).
 
 ## Slice 1 decisions — 2026-12-20
 
@@ -52,9 +54,11 @@ A constant rate makes scenarios repeatable but removes uncertainty about future 
 | D028 | Validate quantity at the exchange. Distinguish zero-capable input, positive book quantity and wider aggregate depth. | Reject zero privately before mutation while allowing a fully filled order to disappear. |
 | D029 | Use one order type for accepted incoming and resting orders. | Both carry the same identity and current outstanding quantity. Revisit separate types if resting state acquires distinct invariants. |
 
+The [domain record](../specifications/first-slice-domain.md) links to the submission API settled in D046–D053.
 
 ## Slice 1 book structure — 2026-12-20
 
+[Price ladder and FIFO diagrams](price-ladder.md)
 
 | ID | Choice | Reason |
 | --- | --- | --- |
@@ -65,6 +69,7 @@ A constant rate makes scenarios repeatable but removes uncertainty about future 
 
 ## Slice 1 matching and publication — 2026-12-20
 
+[PriceLevel contract and example](../specifications/price-level.md)
 
 | ID | Choice | Reason |
 | --- | --- | --- |
@@ -74,6 +79,7 @@ A constant rate makes scenarios repeatable but removes uncertainty about future 
 
 ## Slice 1 OrderBook — 2026-12-20
 
+[OrderBook contract and diagrams](../specifications/order-book.md)
 
 | ID | Choice | Reason and trade-off |
 | --- | --- | --- |
@@ -96,6 +102,7 @@ Neither experiment is part of Slice 1.
 
 ## Slice 1 Exchange — 2026-12-21
 
+[Exchange contract](../specifications/exchange.md) · [Deferred work](deferred.md)
 
 | ID | Choice | Reason and trade-off |
 | --- | --- | --- |
@@ -175,6 +182,7 @@ Neither experiment is part of Slice 1.
 
 ## Slice 1 ladder guarantees — 2026-12-21
 
+[Invariants and allocation policy](price-ladder.md#ladder-invariants) · [Operation costs](../architecture/operation-costs.md)
 
 | ID | Choice | Reason and trade-off |
 | --- | --- | --- |
@@ -185,6 +193,7 @@ Neither experiment is part of Slice 1.
 
 ## Session 12 design closeout
 
+Approved 21 December 2026 · [Test backlog](deferred.md#test-backlog)
 
 The question numbers below map directly to the owner's 31 approvals. The linked contracts define the details.
 

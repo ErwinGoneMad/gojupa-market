@@ -1,6 +1,6 @@
 # B1 · What makes an order expensive?
 
-**Decision** · Choose the first optimization experiment, or keep the current design if the evidence is weak. Start with the [closed Slice 1 engine](../slice-one-status.md) at `4877175af5ba3b053b3c92987b62d76e62effa6f`. Record the harness commit separately and verify the production tree matches. Keep [operation costs](../architecture/operation-costs.md#benchmark-design) beside the measurements.
+**Decision** · Choose the first optimization experiment, or keep the current design if the evidence is weak. Start with the [closed Slice 1 engine](../slice-one-status.md) at `7b419f7ae15dad1dfd673cae1469f878fe10c94d`. Record the harness commit separately and verify the production tree matches. Keep [operation costs](../architecture/operation-costs.md#benchmark-design) beside the measurements.
 
 The deliverable is a reproducible C++23 benchmark and an offline, interactive report. Measure the current single-writer simulator. Leave production code, frozen tests, dependencies and default builds unchanged. Use opt-in Release targets. Keep benchmarks out of correctness gates. No network, feed simulation, alternative containers or latency targets in B1.
 

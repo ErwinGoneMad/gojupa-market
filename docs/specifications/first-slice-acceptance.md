@@ -1,5 +1,6 @@
 # First-slice acceptance specification
 
+**Frozen scope.** The two scenarios and the in-process ownership boundary require owner approval to change. See the [executable cases](../../tests/acceptance/slice_one.cpp) and [exchange contract](exchange.md). Wire formats remain outside this contract.
 
 ## Fixture, reset independently for each scenario
 
@@ -34,6 +35,7 @@ One instrument. Seller A has one known resting limit sell, S1, for 5 units at pr
 
 ## Frozen design diagrams
 
+These are the current slice-one views. The arrows below show logical dependencies, not wire messages or a promised delivery order across outputs.
 
 ### Component and ownership view
 

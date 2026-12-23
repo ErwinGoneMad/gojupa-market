@@ -59,6 +59,7 @@ Read log P as log₂(P + 2), including empty sides. Constant work includes fixed
 
 [Exchange](../../src/exchange.hpp) walks the completed execution list three times. For F fills the first pass validates F resting routes with `contains` and reconciles quantity before any report. The second pass resolves F owners with `find`, computes per-fill remainders and delivers the reports and trades. The third pass identifies price runs. It reads D − R opposing depths and then R incoming depths.
 
+The [worked sweep](../correctness.md#three-component-tests) has F = 3, D = 3 and R = 1. This gives six explicit route queries, three depth lookups, one residual insertion and twelve recorded events. These counts exclude route changes and the receipt. The extra passes keep the same asymptotic cost. Measure their contribution before changing the validation boundary.
 
 ### Delivery and observation
 
@@ -118,6 +119,7 @@ These experiments are suggestions for later benchmarking. They add no tests or i
 3. **Check D080.** Count new allocations and frees independently around ladder operations. Include absent price reads, partial fills, full fills with a successor and exhaustion of the final level. Separate allocation instrumentation from the timing run if it perturbs latency.
 4. **Keep comparable evidence.** Save commit, workload, compiler, standard library, flags, CPU, affinity, allocator, clock, warm-up, sample count, repetitions and raw samples. Report p50, p99, p99.9, throughput, allocated bytes, allocation count and frees. Identify failed runs separately. Use enough samples to support any reported tail percentile.
 
+[Deferred work](../decisions/deferred.md)
 
 ### Container references
 

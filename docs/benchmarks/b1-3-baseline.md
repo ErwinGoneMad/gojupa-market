@@ -1,5 +1,7 @@
 # B1.3 Full Baseline Report · Gojupa Market
 
+[Public revisions for the original benchmark IDs](../README.md#reading-the-history)
+
 **Status:** Complete B1.3 baseline campaign (`run_kind: "full"`, `completeness: "complete"`, `5/5` runs).
 **Parent specification:** [B1 · What makes an order expensive?](../specifications/benchmark-baseline.md)
 **Frozen contract:** [B1.1 Frozen Benchmark Contract](../specifications/b1-contract.md)

@@ -1,5 +1,7 @@
 # B1.2 Pilot Report · Gojupa Market
 
+[Public revisions for the original benchmark IDs](../README.md#reading-the-history)
+
 > **PILOT ONLY — NOT THE B1.3 BASELINE.**
 > This report documents the B1.1 frozen contract and B1.2 pilot execution to validate harness integrity, independent oracle checks, allocation controls, D080 compliance, statistical gating, and offline visual fidelity. **Do not make production optimization decisions solely from this pilot.**
 

@@ -4,12 +4,12 @@ Run from the market repository root. Use CMake 3.25 or newer, Make and a C++23-c
 
 ## Reproduce the foundation checks
 
-Run on main after [PR #8](https://github.com/ErwinGoneMad/gojupa-market/pull/8) for the passing result. To replay the two original failures, use a separate worktree at [df825ac](https://github.com/ErwinGoneMad/gojupa-market/tree/df825acbb01af12a17d12a14382d00a919c7d4b6). Record the actual base and compare the fixture and acceptance source with S1-01 before and after the task. The diff should be empty. Check Git status for untracked files. Use the offline instructions below first if dependency downloads are unavailable.
+Record the starting revision and compare the frozen files against it before and after the task. For a branch review, set BASE to the approved starting commit. Use the offline setup below if needed.
 
 ```sh
 git status -sb
 git rev-parse HEAD
-git diff --exit-code 5d4256786222e2c62def3df747475bbd3fce9ee9 -- tests/acceptance tests/support/slice_one_fixture.hpp
+git diff --exit-code "${BASE:-HEAD}" -- tests/acceptance tests/support/slice_one_fixture.hpp
 cmake --workflow --preset smoke
 cmake --preset dev
 cmake --build --preset dev
@@ -20,7 +20,7 @@ ctest --test-dir build/dev --no-tests=error --output-on-failure
 cmake --workflow --preset sanitize
 ```
 
-Run the acceptance and sanitizer commands independently so a failing acceptance run cannot skip the sanitizer build. For offline verification, a full Git history through S1-01 is also needed for the comparison.
+Run the acceptance and sanitizer commands independently so a failing acceptance run cannot skip the sanitizer build.
 
 | Check | Interpretation |
 | --- | --- |
@@ -29,6 +29,7 @@ Run the acceptance and sanitizer commands independently so a failing acceptance 
 | Acceptance | Expect exactly two cases. At S1-02 both fail after setup at the buyer event assertions in [both cases](../../tests/acceptance/slice_one.cpp). An empty suite, a compilation error or a failed seed cannot establish red. At S1-03 both pass unchanged. The full dev run must also include tooling and foundation. |
 | Sanitize | Runs registered tests with ASan and UBSan. A failed assertion also produces a nonzero exit. Inspect sanitizer diagnostics separately. |
 
+The [Linux review](../slice-one-status.md) used `ASAN_OPTIONS=detect_leaks=0 cmake --workflow --preset sanitize` after LeakSanitizer reported that process tracing prevented startup. Leave leak detection enabled on hosts that support it. Record the exception whenever used.
 
 S1-01 pins GoogleTest v1.18.0 at `063de7e9578f82b369302001269680b4b1553359` through test-only CMake FetchContent. For offline use, configure each preset with a verified local copy before building. Substitute the absolute source directory containing GoogleTest's top-level CMakeLists.txt.
 
@@ -39,7 +40,7 @@ cmake --preset sanitize -DFETCHCONTENT_SOURCE_DIR_GOOGLETEST=/path/to/googletest
 
 ## Clang and Cursor
 
-Main includes [the Clang tooling from PR #4](https://github.com/ErwinGoneMad/gojupa-market/pull/4). Use the same worktree in T3 and Cursor. On macOS, install LLVM once with `brew install llvm`. Use Node.js for the Cursor launcher and Python 3 for batch analysis.
+Use the same worktree in T3 and Cursor. On macOS, install LLVM once with `brew install llvm`. Use Node.js for the Cursor launcher and Python 3 for batch analysis.
 
 ```sh
 bash tools/clang cursor
@@ -52,7 +53,7 @@ This configures the C++23 dev preset, checks the LLVM tools, installs the LLVM c
 - **Analyze.** `bash tools/clang tidy` runs [selected checks](../../.clang-tidy) on project translation units from that database. It processes headers through their consumers and skips dependency targets. Warnings are advisory. Resolve build errors first.
 - **Review style.** `bash tools/clang format-check` checks tracked and new C++ files under `src/` and `tests/` against [the formatter rules](../../.clang-format). It reports differences without rewriting files. Keep frozen tests unchanged. Review unrelated style differences separately.
 
-Compare warnings and paths with the reviewed baseline at `df825ac`. Report new diagnostics separately. The [launcher](../../tools/clang) uses the existing CMake compiler selection. The generated workspace points at Homebrew LLVM when installed. If Cursor's shell command is unavailable, install it from the command palette.
+Compare warnings and paths with the reviewed baseline at `4d5be70`. Report new diagnostics separately. The [launcher](../../tools/clang) uses the existing CMake compiler selection. The generated workspace points at Homebrew LLVM when installed. If Cursor's shell command is unavailable, install it from the command palette.
 
 ## Approved test harness
 
@@ -65,6 +66,7 @@ D102–D104 · GoogleTest supplies assertions and fixtures. CTest runs them. Kee
 
 ## Staged TDD
 
+D109–D111
 
 | Stage | Required evidence before moving on |
 | --- | --- |

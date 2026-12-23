@@ -1,10 +1,12 @@
 # Deferred work from Slice 1
 
+Updated 2026-12-22 · [Decision register](market-scope.md) · [Exchange](../specifications/exchange.md)
 
 These items are outside the current implementation scope. Each entry describes when to revisit the question. A candidate experiment requires a separate decision before adoption. Keep this list current when deferring work. Move resolved choices to the decision register and link the relevant contract.
 
 ## Virtual dispatch
 
+- [S1-03 review](../slice-one-status.md) completed the first audit. The production submission, matching and recording paths use concrete types and a statically selected publisher. No virtual interface needed removal.
 - Aim to remove avoidable virtual dispatch from latency-sensitive paths. Consider direct calls, composition and constrained templates. Check object ownership, destruction through base pointers and runtime substitution before changing an interface. Removing the keyword on an override does not remove dynamic dispatch.
 - Apply the same review to new proposals. Keep presenting virtual interfaces when runtime selection is useful, alongside a static alternative and the trade-offs. Compare correctness, code size and measured latency before claiming an improvement.
 
@@ -47,6 +49,7 @@ If validation grows beyond the private exchange method, assess a dedicated valid
 
 ## Test backlog
 
+[S1-04](../slice-one-status.md#closeout-evidence) covers the three [proposed scenarios](../correctness.md#three-component-tests), including validation precedence, multi-level sweeps, FIFO, residuals and ID continuity after rejection.
 
 D108 · The [initial acceptance fixture](../specifications/slice-one-fixture.md) contains A and B only. Authorize the following separately. Select component tests where the guarantee is internal.
 
@@ -78,3 +81,4 @@ Establish correctness first. Compare candidates with the same workload and repor
 | Fail-stop on resource or invariant failures | Investigate policy C for recoverable exhaustion. Preflight execution storage, ladder nodes and FIFO insertion before a non-throwing commit. Reserving vector capacity alone is insufficient. |
 | Controlled in-process fixture | Design benchmark workloads separately from correctness tests. Historical data, live feeds, load time and round-trip measurements belong to separate studies. |
 
+The [frozen scenarios](../specifications/first-slice-acceptance.md) remain the implementation boundary.

@@ -2,7 +2,6 @@
 
 [Market scope and decision register](market-scope.md) · D001–D111, including open items.
 
-
 [Price ladder and FIFO diagrams](price-ladder.md) · D030–D033 and D066–D080.
 
 [Complexity and allocation charts](../architecture/operation-costs.md) · map and deque baseline.

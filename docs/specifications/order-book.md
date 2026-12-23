@@ -1,5 +1,6 @@
 # Slice 1 · OrderBook contract
 
+Accepted 2026-12-20 · [D037–D045](../decisions/market-scope.md) · [Frozen acceptance scenarios](first-slice-acceptance.md)
 
 One book owns the resting orders for one instrument. One call applies a validated limit order and completes one caller-owned result. The exchange owns identity assignment, routing and publication. See [domain types](first-slice-domain.md), [ladders](../decisions/price-ladder.md) and [PriceLevel](price-level.md).
 
