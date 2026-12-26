@@ -11,7 +11,7 @@ Gojupa will simulate an anonymous, continuous exchange for short-term interest r
 | D001–D002 | Continuous central limit order book | Incoming orders can execute against resting interest during continuous trading. Session schedules remain open. |
 | D003–D006 | Multiple participants and instruments, participant-supplied liquidity, anonymous counterparties | The exchange knows whom to notify. Public data must preserve anonymity. A test fixture may seed liquidity. |
 | D007 | Price priority, then FIFO at equal prices | Define how the exchange orders arrivals and which amendments reset priority before extending matching. Direct versus implied priority remains open. |
-| D008 | [FIX 5.0 application messages](../specifications/protocol.md) | Covers future order entry and private responses. Public data and session details remain open. |
+| D008 | [Typed messages in process, then custom binary frames over TCP](../specifications/protocol.md) | Validate and benchmark the client before adding a network connection. This supersedes the earlier FIX 5.0 choice for private trading. |
 | D009–D011 | Modern C++, composition and replaceable components | Use type aliases where they centralize a real choice. Specify ownership, ordering, invalidation and complexity before swapping containers. No specific container or dispatch mechanism selected. |
 | D012–D013 | Agree contracts and tests before implementation, benchmark optimizations and record design decisions | Keep correctness and performance evidence separate. Follow the [repository rules](../../AGENTS.md). |
 | D014–D016 | Short-term interest rate futures on a synthetic overnight benchmark | Define the economics of one contract before choosing its data representation. |

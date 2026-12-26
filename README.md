@@ -28,6 +28,8 @@ cmake --workflow --preset acceptance
 
 ## Current scope
 
-[Slice 1](docs/slice-one-status.md) and the [first benchmark campaign](docs/benchmarks/b1-3-baseline.md) are complete. A scripted caller drives the exchange. Network sessions and cancellations remain [future work](docs/decisions/deferred.md).
+[Slice 1](docs/slice-one-status.md) and the [first benchmark campaign](docs/benchmarks/b1-3-baseline.md) are complete. A scripted caller drives the exchange in this repository.
+
+The [next milestone](docs/specifications/protocol.md) is to run the same trade and rejection scenarios through a stateful client in process. Network sessions and cancellations remain [future work](docs/decisions/deferred.md).
 
 [MIT License](LICENSE)

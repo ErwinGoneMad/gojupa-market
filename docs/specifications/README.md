@@ -4,7 +4,7 @@ The original acceptance document freezes behavior. The later domain and componen
 
 Each substantial module gets a contract, invariants, examples, and acceptance criteria. Keep benchmark workload definitions separate from correctness assertions.
 
-The shared [protocol](protocol.md) lives here so the two repositories do not invent separate wire contracts.
+The [private trading protocol](protocol.md) describes how the client and exchange will communicate and which wire decisions remain open.
 
 - [First-slice acceptance specification](first-slice-acceptance.md): agreed trade and rejection scenarios.
 - [Acceptance fixture and assertions](slice-one-fixture.md) · approved Session 12 checks for the same two scenarios.
