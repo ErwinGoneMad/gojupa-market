@@ -1,9 +1,15 @@
-# Protocol
+# Private trading protocol
+
+The [Slice 1 exchange](../slice-one-status.md) runs in memory. A scripted caller drives the [frozen scenarios](first-slice-acceptance.md). The order book has no dependency on sessions, framing or sockets.
 
 ## Client-to-exchange wire decision
 
-Use **FIX 5.0** for the order-entry and private-response application messages when the real client is added. This is a boundary protocol: the exchange translates between wire messages and Gojupa's internal commands and outcomes. The book does not parse FIX. This choice does not define the public market-data feed.
+[Decision D008](../decisions/market-scope.md) replaces the earlier FIX 5.0 plan for private trading. The work proceeds in three steps.
 
-[FIX Trading Community's versioning note](https://fixtrading.org/packages/ep016/) distinguishes FIX 5.0 application messages from the FIXT.1.1 session layer. Document the exact dictionary/profile, session behavior, message subset, and library before implementation. Do not silently substitute FIX 4.4 or a later service pack. No QuickFIX library choice, reconnect guarantee, or retry policy is implied.
+1. **Validate in process.** Pass typed instructions and private reports by value. Use a scripted peer to delay acknowledgements or replay reports. Then connect the same client to the exchange and check outcomes through the client API.
+2. **Measure the client.** Measure queue admission as occupancy rises and report processing as order history grows. Keep these results separate from [market timings](../benchmarks/README.md) and end-to-end measurements.
+3. **Connect separate processes.** Encode instructions and reports as bounded, length-prefixed binary frames. The codec converts between values and bytes. TCP carries the byte stream.
 
-The [frozen first-slice tests](first-slice-acceptance.md) remain in-process and independent of wire encoding. No protocol code is part of this decision.
+Before implementing the codec, specify field widths, byte order, versioning, the frame size limit, whether the length includes the header and how to handle malformed frames.
+
+SBE remains a candidate for comparison. FIX could serve as a future gateway. Public market data has a separate distribution decision.

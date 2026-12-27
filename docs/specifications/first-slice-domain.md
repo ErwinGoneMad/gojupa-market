@@ -30,7 +30,7 @@ The frozen fixture price **100** means **100,000,000** scaled units. Six decimal
 
 Construct quantities explicitly. Prevent unchecked overflow and underflow, including during aggregation. Subtracting a full fill can yield zero, so a remainder cannot always be a `PositiveQuantity`.
 
-Use scoped enums for `Side` (`buy`, `sell`) and `RejectReason` (`zero_quantity`, `unknown_instrument`). Use `std::uint8_t` for `RejectReason`. The same backing type is proposed for `Side`. Keep text and FIX codes outside matching.
+Use scoped enums for `Side` (`buy`, `sell`) and `RejectReason` (`zero_quantity`, `unknown_instrument`). Use `std::uint8_t` for `RejectReason`. The same backing type is proposed for `Side`. Keep text and wire encodings outside matching.
 
 ## Checked arithmetic
 
@@ -94,6 +94,6 @@ For the frozen buy of two, both branches occur. The buyer has zero left and sell
 
 ## Scripted submission
 
-The [Exchange contract](exchange.md) accepts a participant and a `NewOrderRequest` with instrument, side, price and zero-capable quantity. After validation the exchange assigns the ID and constructs the one accepted order type. A future [FIX adapter](protocol.md) can supply these fields without coupling matching to message storage.
+The [Exchange contract](exchange.md) accepts a participant and a `NewOrderRequest` with instrument, side, price and zero-capable quantity. After validation the exchange assigns the ID and constructs the one accepted order type. A future [protocol adapter](protocol.md) can supply these fields without coupling matching to message storage.
 
 The [OrderBook contract](order-book.md) covers result reuse and snapshot observation. The [acceptance fixture](slice-one-fixture.md) uses these types throughout.

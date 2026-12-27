@@ -1,6 +1,6 @@
 # Deferred work from Slice 1
 
-Updated 2026-12-22 · [Decision register](market-scope.md) · [Exchange](../specifications/exchange.md)
+Updated 2026-12-27 · [Decision register](market-scope.md) · [Exchange](../specifications/exchange.md)
 
 These items are outside the current implementation scope. Each entry describes when to revisit the question. A candidate experiment requires a separate decision before adoption. Keep this list current when deferring work. Move resolved choices to the decision register and link the relevant contract.
 
@@ -42,7 +42,7 @@ If validation grows beyond the private exchange method, assess a dedicated valid
 | Private report extensions | Revisit cumulative executed quantity if reconciliation requires history across commands. Decide whether individual reports need distinct IDs for delivery or replay. A shared `MatchId` alone cannot distinguish the two fills. |
 | Public trade identity | Decide whether an external feed needs its own trade identifier when specifying market data. The current `MatchId` stays private. |
 | Identifiers | Decide persistence across restarts, ordering or extra hash operations when required. Define participant-scoped client references, uniqueness windows and mapping before supporting retries. |
-| Client and wire | Actual clients, builders, parsers, message buffers and networking. Specify the [FIX 5.0 profile](../specifications/protocol.md), library, sessions, ACKs and public transport including possible multicast. |
+| Client and wire | [Validate the client in process](../specifications/protocol.md) and establish a client baseline before implementing binary framing and TCP. Decide public feed distribution separately. |
 | Recovery and publication | Define lost-reply handling, deduplication, status lookup, replay, reconnect, retry safety and cross-stream ordering before making delivery guarantees. Distinguish external snapshots and incremental feeds from book diagnostics. |
 | Concurrency | Establish arrival sequencing, single-writer boundaries and publication lifetimes before adding threads, queues or atomics. Revisit ID synchronization only if writer ownership changes. |
 | Broader market | Resume [product work](../specifications/gor3m.md) for fixing aggregation, quotation, tick economics, listing, expiry, settlement and scenario restoration. Resolve multi-book coordination, calendar spreads, implied liquidity, direct versus implied priority and any pro-rata or venue-specific rules separately. |
@@ -67,6 +67,8 @@ Property tests, differential testing and fuzzing remain future work. Defer a lev
 After Slice 1, use [separate measurement boundaries](../architecture/operation-costs.md#benchmark-design) to establish which operations allocate or free storage, including spillover from result reuse, routing and recording. Revisit strict engine-wide allocation freedom only with measured demand, explicit capacity and a failure policy. Keep D080 in force for ladder reads and matches. Reconsider sentinel prices only if observation costs justify a study and the entire signed price domain remains supported.
 
 ## Storage and performance experiments
+
+Keep [B1.3](../benchmarks/b1-3-baseline.md) as the market baseline. Revisit these optimizations when a client workload exposes a bottleneck or a performance target justifies an experiment.
 
 When comparative benchmarks require multiple ladder types in one executable, introduce a `BasicOrderBook<Ladder>` constrained by [PriceLadderLike](price-ladder.md). Keep the existing `OrderBook` name for the baseline specialization. Run the same behavioral suite against each candidate before comparing latency. Cover empty state, price and FIFO priority, partial fills, level exhaustion, depth and traversal. This work adds no scenarios to the frozen Slice 1 suite.
 
