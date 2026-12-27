@@ -3,7 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # A macOS GUI may start without the shell's Homebrew paths.
-if [[ "$(uname -s)" == Darwin ]]; then
+platform=$(uname -s)
+if [[ "$platform" == Darwin ]]; then
     export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
 fi
 action=${1:-setup}
@@ -37,21 +38,33 @@ fi
 if [[ "$action" == format-check ]]; then
     require_tool clang-format
     # Include new, untracked worktree files as well as committed files.
+    listing=$(mktemp)
+    trap 'rm -f -- "$listing"' EXIT
+    # Slice 1 freezes this fixture byte-for-byte.
+    git ls-files -z --cached --others --exclude-standard -- \
+        'src/*.hpp' 'src/*.cpp' 'src/*.h' 'src/*.ipp' 'tests/*.hpp' 'tests/*.cpp' 'tests/*.h' \
+        ':(exclude)tests/support/slice_one_fixture.hpp' >"$listing"
     files=()
     while IFS= read -r -d '' path; do
         if [[ -f "$path" ]]; then files+=("$path"); fi
-    done < <(git ls-files -z --cached --others --exclude-standard -- \
-        'src/*.hpp' 'src/*.cpp' 'src/*.h' 'src/*.ipp' 'tests/*.hpp' 'tests/*.cpp' 'tests/*.h')
+    done < "$listing"
     if [[ ${#files[@]} -eq 0 ]]; then echo "No C++ files found" >&2; exit 1; fi
+    rm -f -- "$listing"
+    trap - EXIT
     exec clang-format --dry-run --Werror --style=file "${files[@]}"
 fi
 
 if [[ "$action" == tidy ]]; then
     require_tool clang-tidy
+    if [[ "$platform" == Darwin ]]; then
+        SDKROOT=$(xcrun --show-sdk-path)
+        export SDKROOT
+    fi
     # Header-only components are analyzed through their registered consumers.
     require_tool python3
     python3 - "$db" <<'PY'
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -64,7 +77,10 @@ for entry in json.loads(Path(sys.argv[1]).read_text()):
         files.add(str(path))
 if not files:
     sys.exit("No project translation units in build/dev")
-sys.exit(subprocess.call(["clang-tidy", "-p", "build/dev", *sorted(files)]))
+command = ["clang-tidy", "-p", "build/dev"]
+if sys.platform == "darwin":
+    command += ["--extra-arg=-isysroot", "--extra-arg=" + os.environ["SDKROOT"]]
+sys.exit(subprocess.call([*command, *sorted(files)]))
 PY
     exit 0
 fi
